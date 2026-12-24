@@ -10,7 +10,7 @@ Karena itu harus dikunci **sebelum 26 Des 2026** dan tidak diubah setelah *code 
 | # | Kandidat | Biaya | Kuota / batas | Masa berlaku | Catatan |
 |---|---|---|---|---|---|
 | A | **ModelUXAI Pass — `deepseek-v4.1-flash`** (OpenAI-compatible) | Rp10.000 (sudah dibeli) | **240 juta token**; sisa 231.431.187 (96%) | **23 Jan 2027** | Berhenti otomatis saat kuota habis (saldo tidak terpotong). Bukan penyedia resmi DeepSeek → vendor risk |
-| B | **Gemini free tier** (`gemini-2.5-flash` / `3.x flash-lite`) | Rp0 | Limit **per project** (RPM/RPD) — angka pasti cek AI Studio | tidak berbatas waktu | Penyedia resmi, dokumentasi lengkap; free tier: konten boleh dipakai Google untuk perbaikan produk |
+| B | **Gemini free tier** (`gemini-3.5-flash-lite`) | Rp0 | **15 RPM / 500 RPD per project** (terverifikasi) | tidak berbatas waktu | Penyedia resmi, dukungan `responseSchema`; free tier: konten boleh dipakai Google untuk perbaikan produk → data sintetis wajib |
 | C | **Groq free tier** (`openai/gpt-oss-20b`) | Rp0 | **10 RPM / 100 RPD / 8K TPM** | — | Terlalu kecil untuk jendela voting; Llama 3.3 70B kini *enterprise/contact sales* |
 | D | **Safe-mode deterministik** (tanpa LLM) | Rp0 | tak terbatas | selamanya | Kualitas bahasa lebih kaku, tapi **100% stabil** |
 
@@ -109,8 +109,23 @@ model mengirim `rush_order: false` (skema menuntut objek/`null`).
 
 - Metric: `generate_content_free_tier_requests`, **limit 15** → **15 RPM per project**.
 - Uji paralel: 20 panggilan → 14 sukses + 6× 429; burst 16 → 15 sukses + 1× 429.
-- **RPD: belum diketahui dari API** → cek manual AI Studio (*Rate limit*) → catat: `RPD =0/500`
-- Reset RPD: tengah malam waktu Pasifik (bukan WIB). Free tier: konten boleh dipakai Google untuk perbaikan produk → **wajib data sintetis** (memang sudah diwajibkan guidebook).
+- **RPD: 500 request/hari** (`RPD = 0/500` dicatat 24 Des 2026 dari AI Studio) — **per project**.
+- Reset RPD: tengah malam waktu Pasifik (bukan WIB), sehingga "hari kuota" berganti sekitar pukul 15.00–16.00 WIB.
+  Free tier: konten boleh dipakai Google untuk perbaikan produk → **wajib data sintetis** (memang sudah diwajibkan guidebook).
+
+**Uji kecukupan 500 RPD terhadap beban nyata PACE:**
+
+| Skenario | Panggilan LLM/hari | Sisa kuota |
+| :--- | :--- | :--- |
+| Development + uji internal (5–10 run/hari) | 5–10 | ✅ aman |
+| *Smoke test* juri (7–10 Jan) | ±10 | ✅ aman |
+| Voting publik (11–19 Jan), **preset saja** | **0** (deterministik) | ✅ tidak tersentuh |
+| Voting publik dengan 30% pengunjung menulis instruksi bebas (100 pengunjung/hari) | ±30 | ✅ 6% kuota |
+| Burst 30 orang serentak | dibatasi 15 RPM → retry/`retry_after` → DeepSeek | ✅ tidak error ke pengguna |
+| Lonjakan ekstrem (500+ instruksi bebas dalam sehari) | > 500 | ➡️ otomatis pindah ke DeepSeek (231 jt token) → tetap jalan |
+
+**Kesimpulan: 500 RPD cukup** karena preset dashboard tidak memakai LLM, klik identik dilayani *cache*,
+dan sisa beban dilimpahkan ke DeepSeek. Yang perlu dipantau hanya lonjakan *free-text* pada hari pertama voting.
 
 ### 5.4 Keputusan
 
