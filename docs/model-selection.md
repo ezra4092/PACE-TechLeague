@@ -136,9 +136,12 @@ dan sisa beban dilimpahkan ke DeepSeek. Yang perlu dipantau hanya lonjakan *free
 
 ---
 
-## 6. Teks patch untuk PRD v2 (sudah diterapkan di `PRD PACE - NEW.md`)
+## 6. Teks patch untuk PRD (sudah diterapkan di `PRD PACE - v2.1.md` §3.2)
 
-**§3.2 "Ketahanan Teknis & Fallback" diganti menjadi:**
+Basis patch: **`PRD PACE - v2.0md.md`** → hasil: **`PRD PACE - v2.1.md`** (revisi hanya pada bagian AI & Agent).
+Daftar perubahan per bagian: lihat **§0.1 Daftar Perubahan v2.1** di dalam file PRD tersebut.
+
+**§3.2 "Arsitektur Sistem" — blok "Lapisan LLM Berlapis (Provider-Agnostic, Demo-Proof)":**
 
 > **Lapisan LLM Berlapis (Provider-Agnostic, Demo-Proof)**
 > * **Primer — `gemini-3.5-flash-lite`** (free tier, *structured output* via `responseSchema`,
