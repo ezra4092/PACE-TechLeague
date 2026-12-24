@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from typing import Any, Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -103,6 +104,7 @@ class RecoveryOption(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    simulation_id: str = Field(default_factory=lambda: str(uuid4()))
     option_code: Literal["A", "B", "C", "D"]
     title: str
     strategy: Strategy

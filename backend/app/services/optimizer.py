@@ -9,6 +9,7 @@ Kontrak keluaran: lihat docs/agent-contract.md
 
 from __future__ import annotations
 
+import uuid
 from typing import Any, Iterable
 
 # --- konstanta kontrak -------------------------------------------------------
@@ -138,6 +139,33 @@ def _baseline_slots(orders: list[dict]) -> dict[str, tuple[str, int, int]]:
     return slots
 
 
+def detect_schedule_overlaps(orders: Iterable[dict]) -> list[dict]:
+    """Deteksi bentrok jadwal (overlap) antar pesanan pada mesin yang sama."""
+    by_machine: dict[str, list[tuple[int, int, str]]] = {}
+    for order in orders:
+        start, end = order.get("scheduled_start"), order.get("scheduled_end")
+        machine = order.get("machine_code")
+        if start is None or end is None or not machine:
+            continue
+        by_machine.setdefault(str(machine), []).append((_as_int(start), _as_int(end), str(order["code"])))
+
+    overlaps: list[dict] = []
+    for machine, intervals in sorted(by_machine.items()):
+        intervals.sort(key=lambda item: (item[0], item[1], item[2]))
+        for idx in range(len(intervals) - 1):
+            s1, e1, c1 = intervals[idx]
+            s2, e2, c2 = intervals[idx + 1]
+            if e1 > s2:
+                overlaps.append(
+                    {
+                        "machine_code": machine,
+                        "order_codes": [c1, c2],
+                        "overlap_minutes": min(e1, e2) - s2,
+                    }
+                )
+    return overlaps
+
+
 # --- kecukupan bahan ---------------------------------------------------------
 
 
@@ -153,6 +181,53 @@ def _material_requirement(orders: Iterable[dict], products: dict[str, dict]) -> 
         usage = float(product.get("material_per_unit", 0) or 0) * _as_int(order.get("qty"))
         requirement[material] = round(requirement.get(material, 0.0) + usage, 3)
     return requirement
+
+
+def check_material_feasibility(state: dict, order_codes: Iterable[str] | None = None) -> dict:
+    """Evaluasi kecukupan stok bahan terhadap kebutuhan pesanan secara deterministik."""
+    orders = list(state.get("orders") or [])
+    if order_codes is not None:
+        wanted = {str(code) for code in order_codes}
+        orders = [row for row in orders if str(row.get("code")) in wanted]
+
+    products = _by_code(state.get("products"))
+    materials = _by_code(state.get("materials"))
+    requirement = _material_requirement(orders, products)
+
+    details: dict[str, dict] = {}
+    shortages: list[str] = []
+    for code, mat in sorted(materials.items()):
+        stock = float(mat.get("stock_qty", 0) or 0)
+        threshold = float(mat.get("min_stock_threshold", 0) or 0)
+        needed = requirement.get(code, 0.0)
+        remaining = round(stock - needed, 3)
+        if needed > stock:
+            status = "SHORTAGE"
+            shortages.append(f"MATERIAL_SHORTAGE:{code}")
+        elif remaining <= threshold:
+            status = "LOW_STOCK"
+        else:
+            status = "AVAILABLE"
+        details[code] = {
+            "needed": needed,
+            "stock_qty": stock,
+            "remaining": remaining,
+            "min_stock_threshold": threshold,
+            "status": status,
+        }
+
+    for material_code, needed in sorted(requirement.items()):
+        if material_code not in details and needed > 0:
+            shortages.append(f"MATERIAL_SHORTAGE:{material_code}")
+            details[material_code] = {
+                "needed": needed,
+                "stock_qty": 0.0,
+                "remaining": round(-needed, 3),
+                "min_stock_threshold": 0.0,
+                "status": "SHORTAGE",
+            }
+
+    return {"feasible": not shortages, "shortages": shortages, "materials": details}
 
 
 def _material_shortages(orders: Iterable[dict], state: dict) -> list[str]:
@@ -184,7 +259,8 @@ def _build_option(
     rejected_codes: frozenset[str] = frozenset(),
 ) -> dict:
     vendor_code = vendor.get("code") if vendor else None
-    vendor_cost = _as_int(vendor.get("extra_cost_per_order_idr")) if vendor else 0
+    vendor_cost_per_order = _as_int(vendor.get("extra_cost_per_order_idr")) if vendor else 0
+    vendor_cost_per_hour = _as_int(vendor.get("extra_cost_per_hour_idr")) if vendor else 0
     lead_time = _as_int(vendor.get("lead_time_minutes")) if vendor else 0
     voucher_cost = VOUCHER_PER_LATE_ORDER_IDR
 
@@ -196,18 +272,23 @@ def _build_option(
     floor_breaches: list[str] = []
     total_cost = 0
 
-    for code in sorted(placement):
+    for code in sorted(order_index):
         order = order_index[code]
         if code in rejected_codes:
             continue
-        machine, start, end = placement[code]
         to_vendor = code in vendor_codes
         if to_vendor:
             machine, start, end = str(vendor_code), 0, lead_time
+        else:
+            machine, start, end = placement[code]
 
         cost = 0
+        order_vendor_cost = 0
         if to_vendor:
-            cost += vendor_cost
+            order_vendor_cost = vendor_cost_per_order
+            if vendor_cost_per_hour > 0:
+                order_vendor_cost += round(vendor_cost_per_hour * _as_int(order.get("duration_minutes")) / 60)
+            cost += order_vendor_cost
         if code in voucher_codes:
             cost += voucher_cost
         total_cost += cost
@@ -240,7 +321,7 @@ def _build_option(
                     "type": OUTBOX_SPK,
                     "order_code": code,
                     "vendor_code": vendor_code,
-                    "cost_idr": vendor_cost,
+                    "cost_idr": order_vendor_cost,
                     "deadline_minute": lead_time,
                 }
             )
@@ -274,6 +355,7 @@ def _build_option(
 
     margin_delta = -(total_cost + forgone_margin)
     return {
+        "simulation_id": str(uuid.uuid4()),
         "option_code": option_code,
         "title": title,
         "strategy": strategy,
@@ -293,7 +375,7 @@ def _build_option(
             floor_breaches=sorted(floor_breaches),
         ),
         "meta": {
-            "vendor_cost_idr": vendor_cost,
+            "vendor_cost_idr": vendor_cost_per_order,
             "voucher_cost_idr": voucher_cost,
             "late_order_codes": sorted(late_codes),
             "margin_floor_breach_codes": sorted(floor_breaches),
@@ -345,13 +427,14 @@ def _with_rush(state: dict, constraints: dict) -> tuple[list[dict], str | None]:
     qty = _as_int(rush.get("qty"), 1)
     duration = rush.get("duration_minutes")
     if duration is None:
-        duration = _as_int(product.get("setup_minutes")) + _as_int(product.get("minutes_per_unit")) * qty
+        computed = _as_int(product.get("setup_minutes")) + _as_int(product.get("minutes_per_unit")) * qty
+        duration = computed if computed > 0 else 60
     order = {
         "code": str(rush.get("order_code") or "ORD-RUSH"),
         "product_code": rush.get("product_code"),
         "qty": qty,
         "machine_code": rush.get("machine_code"),
-        "duration_minutes": _as_int(duration, 60),
+        "duration_minutes": max(1, _as_int(duration, 60)),
         "sla_deadline_minute": _as_int(rush.get("sla_deadline_minute"), HORIZON_DEFAULT_MINUTES),
         "value_idr": _as_int(rush.get("value_idr")),
         "estimated_margin_idr": _as_int(rush.get("estimated_margin_idr")),
@@ -437,7 +520,16 @@ def generate_options(state: dict, constraints: dict | None = None) -> dict:
         if slot is None:
             continue
         machine, start, end = slot
-        if not any(ws <= start and end <= we for ws, we in _free_windows(downtime.get(machine), horizon)):
+        if machine not in machines or not any(
+            ws <= start and end <= we for ws, we in _free_windows(downtime.get(machine), horizon)
+        ):
+            conflicts.append(f"LOCKED_ORDER_CONFLICT:{code}")
+            continue
+        overlaps_fixed = any(
+            prev_machine == machine and start < prev_end and prev_start < end
+            for prev_machine, prev_start, prev_end in fixed.values()
+        )
+        if overlaps_fixed:
             conflicts.append(f"LOCKED_ORDER_CONFLICT:{code}")
             continue
         fixed[code] = slot
@@ -471,7 +563,8 @@ def generate_options(state: dict, constraints: dict | None = None) -> dict:
     # Opsi B - alih daya pesanan yang telat / tidak kebagian slot ke sub-vendor.
     if vendor and not constraints.get("forbid_subvendor"):
         rescue = sorted(
-            set(unplaced) | {code for code, (_m, _s, end) in place_all.items() if end > sla_by_code[code]}
+            (set(unplaced) | {code for code, (_m, _s, end) in place_all.items() if end > sla_by_code[code]})
+            - set(fixed)
         )
         rescue_minutes = sum(duration_by_code[code] for code in rescue)
         capacity = _as_int(vendor.get("daily_capacity_minutes"), horizon)
@@ -480,22 +573,26 @@ def generate_options(state: dict, constraints: dict | None = None) -> dict:
                 conflicts.append("SUBVENDOR_CAPACITY:insufficient")
             else:
                 kept_internal = [o for o in orders if str(o["code"]) not in rescue]
-                shortages = _material_shortages(kept_internal, state)
-                if shortages:
-                    conflicts.extend(shortages)
+                place_internal, unplaced_internal = _place_orders(kept_internal, machines, downtime, horizon, fixed)
+                if unplaced_internal:
+                    conflicts.append("HORIZON_OVERFLOW:" + ",".join(sorted(unplaced_internal)))
                 else:
-                    candidates.append(
-                        _build_option(
-                            option_code="B",
-                            title="Sub-Vendor Offload",
-                            strategy=STRATEGY_SUBVENDOR,
-                            orders=orders,
-                            placement=place_all,
-                            baseline=baseline,
-                            vendor=vendor,
-                            vendor_codes=frozenset(rescue),
+                    shortages = _material_shortages(kept_internal, state)
+                    if shortages:
+                        conflicts.extend(shortages)
+                    else:
+                        candidates.append(
+                            _build_option(
+                                option_code="B",
+                                title="Sub-Vendor Offload",
+                                strategy=STRATEGY_SUBVENDOR,
+                                orders=orders,
+                                placement=place_internal,
+                                baseline=baseline,
+                                vendor=vendor,
+                                vendor_codes=frozenset(rescue),
+                            )
                         )
-                    )
 
     # Opsi C - terima keterlambatan, kirim reschedule + voucher ke pembeli.
     if not unplaced:
