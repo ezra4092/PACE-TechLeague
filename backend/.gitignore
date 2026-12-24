@@ -1,0 +1,11 @@
+# Runtime & artefak lokal (WAJIB ada agar kunci API tidak pernah ter-commit)
+.env
+.env.*
+!.env.example
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.log

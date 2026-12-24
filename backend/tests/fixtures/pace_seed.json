@@ -1,0 +1,36 @@
+{
+  "baseline_clock": "08:00",
+  "horizon_minutes": 720,
+  "machines": [
+    {"code": "A", "name": "Mesin A", "status": "ACTIVE", "down_from": null, "down_until": null},
+    {"code": "B", "name": "Mesin B", "status": "ACTIVE", "down_from": null, "down_until": null}
+  ],
+  "sub_vendors": [
+    {
+      "code": "SV-01",
+      "name": "CV Mitra Sablon",
+      "extra_cost_per_order_idr": 45000,
+      "extra_cost_per_hour_idr": 0,
+      "daily_capacity_minutes": 480,
+      "lead_time_minutes": 120,
+      "contact": "0812-0000-0000 (dummy)",
+      "webhook_url": null
+    }
+  ],
+  "materials": [
+    {"code": "KAIN_COTTON", "name": "Kain Cotton Combed 30s", "kind": "RAW_MATERIAL", "unit": "kg", "stock_qty": 40, "min_stock_threshold": 10, "cost_per_unit_idr": 65000, "status": "AVAILABLE"},
+    {"code": "TINTA_DTF", "name": "Tinta DTF", "kind": "CONSUMABLE", "unit": "ml", "stock_qty": 500, "min_stock_threshold": 100, "cost_per_unit_idr": 300, "status": "AVAILABLE"},
+    {"code": "PLASTIK_PACK", "name": "Plastik Packing", "kind": "CONSUMABLE", "unit": "pcs", "stock_qty": 200, "min_stock_threshold": 50, "cost_per_unit_idr": 500, "status": "AVAILABLE"}
+  ],
+  "products": [
+    {"code": "KAOS_SABLON", "name": "Kaos Sablon DTF", "primary_material_code": "KAIN_COTTON", "material_per_unit": 0.25, "setup_minutes": 10, "minutes_per_unit": 6, "base_price_idr": 120000, "base_cost_idr": 75000}
+  ],
+  "orders": [
+    {"code": "ORD-01", "channel": "Shopee", "product_code": "KAOS_SABLON", "qty": 24, "machine_code": "A", "duration_minutes": 154, "sla_deadline_minute": 300, "value_idr": 2880000, "estimated_margin_idr": 840000, "margin_floor_idr": 500000, "scheduled_start": 0, "scheduled_end": 154, "status": "ON_TRACK", "is_rush": false, "is_locked": false, "extra_cost_idr": 0, "voucher_idr": 0},
+    {"code": "ORD-02", "channel": "Tokopedia", "product_code": "KAOS_SABLON", "qty": 12, "machine_code": "A", "duration_minutes": 82, "sla_deadline_minute": 420, "value_idr": 1440000, "estimated_margin_idr": 420000, "margin_floor_idr": 250000, "scheduled_start": 160, "scheduled_end": 242, "status": "ON_TRACK", "is_rush": false, "is_locked": false, "extra_cost_idr": 0, "voucher_idr": 0},
+    {"code": "ORD-03", "channel": "TikTok Shop", "product_code": "KAOS_SABLON", "qty": 36, "machine_code": "A", "duration_minutes": 226, "sla_deadline_minute": 480, "value_idr": 4320000, "estimated_margin_idr": 1200000, "margin_floor_idr": 700000, "scheduled_start": 250, "scheduled_end": 476, "status": "ON_TRACK", "is_rush": false, "is_locked": false, "extra_cost_idr": 0, "voucher_idr": 0},
+    {"code": "ORD-04", "channel": "Shopee", "product_code": "KAOS_SABLON", "qty": 18, "machine_code": "B", "duration_minutes": 118, "sla_deadline_minute": 510, "value_idr": 2160000, "estimated_margin_idr": 600000, "margin_floor_idr": 350000, "scheduled_start": 20, "scheduled_end": 138, "status": "ON_TRACK", "is_rush": false, "is_locked": true, "extra_cost_idr": 0, "voucher_idr": 0},
+    {"code": "ORD-05", "channel": "Shopee", "product_code": "KAOS_SABLON", "qty": 30, "machine_code": "B", "duration_minutes": 190, "sla_deadline_minute": 540, "value_idr": 3600000, "estimated_margin_idr": 1000000, "margin_floor_idr": 600000, "scheduled_start": 145, "scheduled_end": 335, "status": "ON_TRACK", "is_rush": false, "is_locked": false, "extra_cost_idr": 0, "voucher_idr": 0},
+    {"code": "ORD-06", "channel": "Tokopedia", "product_code": "KAOS_SABLON", "qty": 12, "machine_code": "B", "duration_minutes": 82, "sla_deadline_minute": 600, "value_idr": 1440000, "estimated_margin_idr": 380000, "margin_floor_idr": 220000, "scheduled_start": 345, "scheduled_end": 427, "status": "ON_TRACK", "is_rush": false, "is_locked": false, "extra_cost_idr": 0, "voucher_idr": 0}
+  ]
+}
