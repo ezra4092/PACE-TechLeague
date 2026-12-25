@@ -1,0 +1,140 @@
+"""Skema Pydantic request/response REST API PACE (di luar kontrak internal agen)."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.contracts import IncidentType, TracePhase
+
+OrderSlaStatus = Literal["ON_TRACK", "AT_RISK", "LATE"]
+MaterialStockStatus = Literal["AVAILABLE", "LOW_STOCK", "SHORTAGE"]
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    database: Literal["connected"] = "connected"
+    select_result: int = 1
+
+
+class MachineState(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    code: str
+    name: str | None = None
+    status: str = "ACTIVE"
+    down_from: int | None = None
+    down_until: int | None = None
+
+
+class SubVendorState(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    code: str
+    name: str | None = None
+    extra_cost_per_order_idr: int = 0
+    extra_cost_per_hour_idr: int = 0
+    daily_capacity_minutes: int = 480
+    lead_time_minutes: int = 120
+
+
+class MaterialState(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    code: str
+    name: str | None = None
+    kind: str | None = None
+    unit: str | None = None
+    stock_qty: float = 0
+    min_stock_threshold: float = 0
+    cost_per_unit_idr: int = 0
+    status: MaterialStockStatus = "AVAILABLE"
+    needed_qty: float = 0
+    remaining_qty: float = 0
+
+
+class OrderState(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    code: str
+    channel: str | None = None
+    product_code: str | None = None
+    qty: int = 1
+    machine_code: str | None = None
+    duration_minutes: int = 0
+    sla_deadline_minute: int = 720
+    value_idr: int = 0
+    estimated_margin_idr: int = 0
+    margin_floor_idr: int = 0
+    scheduled_start: int | None = None
+    scheduled_end: int | None = None
+    status: OrderSlaStatus = "ON_TRACK"
+    slack_minutes: int = 0
+    risk_reasons: list[str] = Field(default_factory=list)
+    is_rush: bool = False
+    is_locked: bool = False
+
+
+class DashboardKpi(BaseModel):
+    total_orders: int = 0
+    on_track_count: int = 0
+    at_risk_count: int = 0
+    late_count: int = 0
+    total_estimated_margin_idr: int = 0
+    low_stock_materials_count: int = 0
+
+
+class DashboardResponse(BaseModel):
+    session_id: str
+    baseline_clock: str
+    horizon_minutes: int = 720
+    machines: list[MachineState]
+    orders: list[OrderState]
+    materials: list[MaterialState]
+    sub_vendors: list[SubVendorState]
+    products: list[dict[str, Any]] = Field(default_factory=list)
+    kpi: DashboardKpi
+    seeded: bool = False
+    last_agent_run_at: str | None = None
+    cooldown_seconds: int = 12
+    retry_after_seconds: int = 0
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+class CooldownErrorResponse(BaseModel):
+    detail: str
+    retry_after_seconds: int
+    retry_after: int
+    cooldown_seconds: int
+    session_id: str
+
+
+class RunStartRequest(BaseModel):
+    """Payload permintaan untuk memulai eksekusi agen Fase 1 via SSE (`POST /runs/start`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    trigger_type: IncidentType
+    trigger_payload: dict[str, Any] = Field(default_factory=dict)
+    admin_constraints: dict[str, Any] | None = None
+    parent_run_id: str | None = Field(default=None, min_length=1, max_length=128)
+    natural_language_prompt: str | None = None
+    webhook_url: str | None = None
+
+
+class SseStepLogPayload(BaseModel):
+    run_id: str
+    step_number: int = Field(ge=1)
+    phase: TracePhase = "PRE_HITL"
+    thought_summary: str = Field(max_length=140)
+    tool_name: str
+    tool_args: dict[str, Any] = Field(default_factory=dict)
+    tool_result_summary: str = Field(max_length=200)
+    tool_result_raw: dict[str, Any] = Field(default_factory=dict)
+    status: Literal["OK", "ERROR", "FALLBACK"] = "OK"
+    latency_ms: int = Field(ge=0)
