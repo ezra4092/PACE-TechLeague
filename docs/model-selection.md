@@ -201,6 +201,6 @@ FORCE_SAFE_MODE=false
 | `docs/agent-contract.md` §6 | `engine` kini `deepseek-v4.1-flash` / `gemini-*` / `safe-mode`, plus field `model_id` |
 | `backend/app/contracts.py` | tipe `LLMEngine` + `model_id` (sudah diperbarui) |
 | Proposal Bab D | pakai tabel kandidat + hasil ukur di atas (§5) |
-| Surat Orisinalitas (deklarasi AI) | sebut: *"inferensi LLM melalui API pihak ketiga (DeepSeek v4.1 Flash Lite via ModelUXAI; fallback Gemini)"* |
+| Surat Orisinalitas (deklarasi AI) | sebut: *"inferensi LLM melalui API pihak ketiga (Gemini 3.5 Flash Lite; cadangan DeepSeek v4.1 Flash via ModelUXAI; fallback deterministik)"* |
 | Pitch Deck | cantumkan daftar library + lisensi; **tidak** perlu mencantumkan token/kunci |
 

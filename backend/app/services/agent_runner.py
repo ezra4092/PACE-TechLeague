@@ -15,6 +15,7 @@ from typing import Any, AsyncIterator, Callable, Protocol, Union
 
 from app.contracts import PolicyConstraints, coerce_constraints
 from app.services.dashboard_service import build_dashboard_response
+from app.services.llm_adapter import LLMAdapter
 from app.services.optimizer import (
     NO_FEASIBLE_PLAN,
     STRATEGY_INTERNAL,
@@ -164,10 +165,20 @@ def _merge_admin_constraints(
     if not admin_constraints:
         return extracted
     merged = extracted.model_dump()
-    for key in ("locked_orders", "unlock_orders"):
-        if admin_constraints.get(key):
-            combined = sorted({*merged.get(key, []), *[str(x) for x in admin_constraints[key]]})
-            merged[key] = combined
+    # Dukung alias `locked_order_codes` (kontrak POST /api/runs/{run_id}/reject) & `locked_orders`.
+    locked_from_admin: list[str] = []
+    for locked_key in ("locked_orders", "locked_order_codes"):
+        value = admin_constraints.get(locked_key)
+        if isinstance(value, str) and value.strip():
+            locked_from_admin.extend(item.strip() for item in value.split(",") if item.strip())
+        elif isinstance(value, (list, tuple, set)):
+            locked_from_admin.extend(str(x).strip() for x in value if str(x).strip())
+    if locked_from_admin:
+        merged["locked_orders"] = sorted({*merged.get("locked_orders", []), *locked_from_admin})
+    if admin_constraints.get("unlock_orders"):
+        merged["unlock_orders"] = sorted(
+            {*merged.get("unlock_orders", []), *[str(x) for x in admin_constraints["unlock_orders"]]}
+        )
     if admin_constraints.get("forbid_subvendor") is True:
         merged["forbid_subvendor"] = True
     if admin_constraints.get("max_margin_loss_idr") is not None:
@@ -211,17 +222,19 @@ def _build_draft_messages(options: list[dict[str, Any]]) -> dict[str, str]:
 
 
 class DeterministicAgentRunner:
-    """Runner Fase 1 deterministik dengan dukungan hook ekstraktor LLM (opsional/mock)."""
+    """Runner Fase 1 deterministik dengan dukungan adapter LLM 3 lapis & hook ekstraktor opsional."""
 
     def __init__(
         self,
         *,
         constraint_extractor: ConstraintExtractor | None = None,
+        llm_adapter: LLMAdapter | None = None,
         engine: str = "safe-mode",
         execution_mode: str = "SAFE_MODE_FALLBACK",
         model_id: str | None = None,
     ) -> None:
         self._constraint_extractor = constraint_extractor
+        self._llm_adapter = llm_adapter
         self._engine = engine
         self._execution_mode = execution_mode
         self._model_id = model_id
@@ -344,6 +357,37 @@ class DeterministicAgentRunner:
                     admin_constraints=admin_constraints,
                     natural_language_prompt=prompt_text,
                 )
+        elif self._llm_adapter is not None:
+            is_pure_preset = (
+                bool((trigger_payload or {}).get("is_preset"))
+                or not prompt_text.strip()
+            )
+            if is_pure_preset:
+                # Langkah 0 (PRD v2.1 §3.1): preset murni tanpa LLM (0 kuota, <50 ms).
+                used_engine = "safe-mode"
+                used_mode = "SAFE_MODE_FALLBACK"
+                used_model = None
+                fallback_reason = "preset_deterministic"
+                step_status = "OK"
+                constraints_obj = _build_deterministic_constraints(
+                    trigger_type=trigger_type,
+                    trigger_payload=trigger_payload,
+                    admin_constraints=admin_constraints,
+                    natural_language_prompt=prompt_text,
+                )
+            else:
+                base_payload = dict(trigger_payload or {})
+                extraction = self._llm_adapter.extract_constraints(
+                    trigger_type,
+                    prompt_text,
+                    base_payload=base_payload or None,
+                )
+                constraints_obj = _merge_admin_constraints(extraction.constraints, admin_constraints)
+                used_engine = extraction.engine
+                used_mode = extraction.execution_mode
+                used_model = extraction.model_id
+                fallback_reason = extraction.fallback_reason
+                step_status = "FALLBACK" if (extraction.fallback_reason and not extraction.from_cache) else "OK"
         else:
             constraints_obj = _build_deterministic_constraints(
                 trigger_type=trigger_type,
@@ -458,3 +502,8 @@ class DeterministicAgentRunner:
             engine=used_engine,
             model_id=used_model,
         )
+
+
+def create_agent_runner_from_env() -> DeterministicAgentRunner:
+    """Bangun `DeterministicAgentRunner` yang terhubung ke `LLMAdapter` 3 lapis dari `.env`."""
+    return DeterministicAgentRunner(llm_adapter=LLMAdapter.from_env())

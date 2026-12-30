@@ -157,7 +157,9 @@ RUNNING → AWAITING_APPROVAL → COMMITTED
   "max_steps": 3,
   "parent_run_id": null,
   "selected_simulation_id": null,
-  "engine": "gemini-2.5-flash",
+  "engine": "gemini-3.5-flash-lite",
+  "execution_mode": "GEMINI",
+  "model_id": "gemini-3.5-flash-lite",
   "tool_logs": [
     {
       "step_number": 1,
@@ -182,20 +184,21 @@ Yang wajib dijaga backend: `thought_summary` ≤ 140 karakter, `result_summary` 
 
 ---
 
-## 7. Endpoint yang diharapkan (Ezra)
+## 7. Endpoint yang disepakati (8 Endpoint Inti — Polling 500 ms)
 
-| Method | Path | Body/Query | Catatan |
+| Method | Path | Dipanggil Oleh | Fungsi Singkat |
 |---|---|---|---|
-| `POST` | `/api/sessions` | `{}` | buat sesi demo + seed `state_json`, kembalikan `session_id` |
-| `POST` | `/api/sessions/{id}/reset` | — | seed ulang instan |
-| `POST` | `/api/runs` | `PolicyConstraints` + `webhook_url?` | mulai run, balas `run_id` (HTTP 202) |
-| `GET` | `/api/runs/{run_id}` | — | `AgentRunState`, target < 300 ms |
-| `POST` | `/api/runs/{run_id}/approve` | `ApprovalDecision{approved:true, simulation_id, webhook_url?}` | Fase 2, **idempoten per `simulation_id`** |
-| `POST` | `/api/runs/{run_id}/reject` | `ApprovalDecision{approved:false, new_constraints}` | membuat `run` baru dengan `parent_run_id` |
-| `GET` | `/api/sessions/{id}/outbox` | — | `outbox_items[]` + URL PDF |
-| `GET` | `/health` | — | `SELECT 1` ke Supabase (keep-alive cron 15 menit) |
+| `GET` | `/health` | `cron-job.org` | Cek server hidup + jalankan `SELECT 1` ke Supabase |
+| `GET` | `/api/workspace` | Frontend (header `X-Session-Id`) | Ambil `state_json`, `active_run` terakhir, & `outbox_items` (auto-*seed* bila sesi baru) |
+| `POST` | `/api/workspace/reset` | Frontend (tombol Reset) | Hapus `agent_runs` sesi itu & kembalikan `state_json` ke `DEFAULT_SEED_JSON` |
+| `POST` | `/api/runs` | Frontend (tombol Jalankan Agen) | Terima `{ trigger_type, natural_language_prompt, webhook_url }`, simpan `agent_runs` (`RUNNING`), jalankan Fase 1 di background, langsung balas `{ run_id }` |
+| `GET` | `/api/runs/{run_id}` | Frontend (polling tiap 500 ms) | Balas `{ status, execution_mode, tool_logs, simulations[] }` untuk *Live Agent Trace* & Kartu HITL |
+| `POST` | `/api/runs/{run_id}/approve` | Frontend (tombol Setujui) | Terima `{ simulation_id, edited_customer_message? }`, jalankan Fase 2 (*commit* DB + SPK + *webhook* nyata) |
+| `POST` | `/api/runs/{run_id}/reject` | Frontend (tombol Tolak) | Terima `{ reason, locked_order_codes[], forbid_subvendor, max_margin_loss_idr }`, tandai run lama `REJECTED`, buat `run_id` baru (`parent_run_id`) & jalankan ulang Fase 1 |
+| `GET` | `/api/outbox/{item_id}/spk.pdf` | Frontend (tombol Unduh PDF) | Render PDF SPK *on-the-fly* dengan `fpdf2` dari `payload_json` |
 
-Cooldown `AGENT_COOLDOWN_SECONDS=5` per sesi; balas `429` + `retry_after` bila dilanggar.
+Cooldown per sesi (`AGENT_COOLDOWN_SECONDS`); balas `429` + `retry_after` bila dilanggar.
+Alias `locked_order_codes[]` ↔ `locked_orders[]` otomatis dinormalkan oleh `coerce_constraints()` dan `_merge_admin_constraints()`.
 
 ---
 
