@@ -11,7 +11,7 @@ from typing import Annotated, Any, AsyncIterator
 import anyio
 from fastapi import Body, Depends, FastAPI, Header, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_settings
@@ -23,20 +23,34 @@ from app.dependencies import (
     acquire_run_start_cooldown,
     compute_cooldown_remaining,
     get_agent_runner,
+    get_hitl_store,
     get_run_store,
     get_session_repository,
+    resolve_any_session_id,
     resolve_session_id,
 )
 from app.schemas import (
+    ApproveRunRequest,
+    ApproveRunResponse,
     CooldownErrorResponse,
     DashboardResponse,
     ErrorResponse,
     HealthResponse,
+    OutboxListResponse,
+    RejectRunRequest,
+    RejectRunResponse,
     RunStartRequest,
 )
 from app.services.agent_runner import AgentProposalEvent, AgentRunner, AgentStepEvent
 from app.services.dashboard_service import build_dashboard_response
+from app.services.hitl_store import (
+    HitlBadRequestError,
+    HitlConflictError,
+    HitlResourceNotFoundError,
+    HitlStore,
+)
 from app.services.run_store import RunStore
+from app.services.spk_pdf import build_spk_filename, render_spk_pdf
 
 MAX_AGENT_STEPS = 6
 
@@ -78,8 +92,17 @@ def create_app() -> FastAPI:
     @application.exception_handler(MissingSessionIdError)
     @application.exception_handler(SessionMismatchError)
     @application.exception_handler(InvalidSessionIdError)
+    @application.exception_handler(HitlBadRequestError)
     async def handle_bad_session_id(_request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @application.exception_handler(HitlResourceNotFoundError)
+    async def handle_hitl_not_found(_request: Request, exc: HitlResourceNotFoundError) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @application.exception_handler(HitlConflictError)
+    async def handle_hitl_conflict(_request: Request, exc: HitlConflictError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @application.exception_handler(CooldownExceededError)
     async def handle_cooldown_exceeded(_request: Request, exc: CooldownExceededError) -> JSONResponse:
@@ -408,6 +431,131 @@ def create_app() -> FastAPI:
                 "Connection": "keep-alive",
                 "X-Accel-Buffering": "no",
             },
+        )
+
+    @application.post(
+        "/runs/{run_id}/approve",
+        response_model=ApproveRunResponse,
+        responses={
+            400: {"model": ErrorResponse},
+            404: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+        tags=["HITL"],
+    )
+    def approve_agent_run(
+        run_id: str,
+        payload: ApproveRunRequest,
+        x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
+        session_id: Annotated[str | None, Query(description="ID sesi demo terisolasi")] = None,
+        hitl_store: HitlStore = Depends(get_hitl_store),
+    ) -> ApproveRunResponse:
+        """Setujui satu opsi simulasi secara atomik (komit jadwal ke `orders` & tulis `outbox_items`)."""
+        if payload.approved is False:
+            raise HitlBadRequestError("Gunakan endpoint POST /runs/{run_id}/reject untuk penolakan.")
+        resolved_session_id = resolve_any_session_id(
+            x_session_id=x_session_id,
+            query_session_id=session_id,
+            body_session_id=payload.session_id,
+        )
+        result = hitl_store.approve_run(
+            run_id=run_id.strip(),
+            session_id=resolved_session_id,
+            simulation_id=payload.simulation_id.strip(),
+            edited_customer_message=payload.edited_customer_message,
+            webhook_url=payload.webhook_url,
+        )
+        return ApproveRunResponse(**result)
+
+    @application.post(
+        "/runs/{run_id}/reject",
+        response_model=RejectRunResponse,
+        responses={
+            400: {"model": ErrorResponse},
+            404: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+        tags=["HITL"],
+    )
+    def reject_agent_run(
+        run_id: str,
+        payload: Annotated[RejectRunRequest | None, Body()] = None,
+        x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
+        session_id: Annotated[str | None, Query(description="ID sesi demo terisolasi")] = None,
+        hitl_store: HitlStore = Depends(get_hitl_store),
+    ) -> RejectRunResponse:
+        """Tolak opsi simulasi saat ini, tandai `REJECTED`, dan kembalikan info rerun (`parent_run_id`)."""
+        body = payload or RejectRunRequest()
+        if body.approved is True:
+            raise HitlBadRequestError("Gunakan endpoint POST /runs/{run_id}/approve untuk persetujuan.")
+        resolved_session_id = resolve_any_session_id(
+            x_session_id=x_session_id,
+            query_session_id=session_id,
+            body_session_id=body.session_id,
+        )
+        feedback = body.rejection_feedback or body.rejection_reason
+        constraints = body.new_constraints if body.new_constraints is not None else body.admin_constraints
+        result = hitl_store.reject_run(
+            run_id=run_id.strip(),
+            session_id=resolved_session_id,
+            rejection_feedback=feedback,
+            new_constraints=constraints,
+        )
+        return RejectRunResponse(**result)
+
+    @application.get(
+        "/outbox",
+        response_model=OutboxListResponse,
+        responses={400: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["Outbox"],
+    )
+    def list_outbox_items(
+        session_id: str = Depends(resolve_session_id),
+        run_id: Annotated[str | None, Query(description="Filter opsional berdasarkan run_id")] = None,
+        item_type: Annotated[str | None, Query(description="Filter opsional tipe outbox")] = None,
+        hitl_store: HitlStore = Depends(get_hitl_store),
+    ) -> OutboxListResponse:
+        """Ambil daftar `outbox_items` terisolasi per `session_id`."""
+        items = hitl_store.list_outbox(
+            session_id=session_id,
+            run_id=run_id.strip() if run_id and run_id.strip() else None,
+            item_type=item_type.strip() if item_type and item_type.strip() else None,
+        )
+        return OutboxListResponse(session_id=session_id, total=len(items), items=items)
+
+    @application.get(
+        "/outbox/{item_id}/pdf",
+        responses={
+            200: {"content": {"application/pdf": {}}, "description": "Berkas PDF SPK Sub-Vendor"},
+            400: {"model": ErrorResponse},
+            404: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+        tags=["Outbox"],
+    )
+    def download_spk_pdf(
+        item_id: str,
+        session_id: str = Depends(resolve_session_id),
+        hitl_store: HitlStore = Depends(get_hitl_store),
+    ) -> Response:
+        """Render & unduh PDF SPK Sub-Vendor on-the-fly dari `outbox_items.payload_json`."""
+        item = hitl_store.get_outbox_item(session_id=session_id, item_id=item_id.strip())
+        if item is None:
+            raise HitlResourceNotFoundError("Item outbox tidak ditemukan untuk session_id ini.")
+        if item.get("item_type") != "SPK_SUBVENDOR":
+            raise HitlBadRequestError("Item outbox bukan bertipe SPK_SUBVENDOR sehingga tidak memiliki PDF SPK.")
+
+        pdf_bytes = render_spk_pdf(
+            item.get("payload_json") or {},
+            document_number=item.get("document_number"),
+        )
+        filename = build_spk_filename(item.get("document_number"), item_id)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
     return application

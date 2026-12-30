@@ -138,3 +138,71 @@ class SseStepLogPayload(BaseModel):
     tool_result_raw: dict[str, Any] = Field(default_factory=dict)
     status: Literal["OK", "ERROR", "FALLBACK"] = "OK"
     latency_ms: int = Field(ge=0)
+
+
+class OutboxItemResponse(BaseModel):
+    id: str
+    session_id: str
+    run_id: str
+    simulation_id: str | None = None
+    item_type: str
+    document_number: str | None = None
+    recipient_name: str | None = None
+    message_body: str | None = None
+    payload_json: dict[str, Any] = Field(default_factory=dict)
+    mock_webhook_url: str | None = None
+    http_status_code: int | None = None
+    delivery_status: str
+    authorized_at: str
+    pdf_url: str | None = None
+
+
+class OutboxListResponse(BaseModel):
+    session_id: str
+    total: int
+    items: list[OutboxItemResponse]
+
+
+class ApproveRunRequest(BaseModel):
+    """Payload persetujuan HITL pada `POST /runs/{run_id}/approve`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    simulation_id: str = Field(min_length=1, max_length=128)
+    approved: bool | None = True
+    edited_customer_message: str | None = None
+    webhook_url: str | None = None
+
+
+class ApproveRunResponse(BaseModel):
+    run_id: str
+    session_id: str
+    selected_simulation_id: str
+    status: Literal["APPROVED"] = "APPROVED"
+    updated_orders: list[str]
+    outbox_items: list[OutboxItemResponse]
+    completed_at: str
+
+
+class RejectRunRequest(BaseModel):
+    """Payload penolakan HITL pada `POST /runs/{run_id}/reject`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str | None = Field(default=None, min_length=1, max_length=128)
+    simulation_id: str | None = Field(default=None, min_length=1, max_length=128)
+    approved: bool | None = False
+    rejection_feedback: str | None = Field(default=None, max_length=1000)
+    rejection_reason: str | None = Field(default=None, max_length=1000)
+    new_constraints: dict[str, Any] | None = None
+    admin_constraints: dict[str, Any] | None = None
+
+
+class RejectRunResponse(BaseModel):
+    run_id: str
+    session_id: str
+    status: Literal["REJECTED"] = "REJECTED"
+    rejection_feedback: str | None = None
+    next_run_hint: dict[str, Any]
+    completed_at: str

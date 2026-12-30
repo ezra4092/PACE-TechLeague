@@ -155,7 +155,9 @@ def build_dashboard_response(
         enriched["remaining_qty"] = _as_float(info.get("remaining"), enriched["stock_qty"])
         enriched_materials.append(enriched)
 
-    overlaps = detect_schedule_overlaps(orders)
+    internal_machine_codes = {str(m["code"]) for m in machines if m.get("code")}
+    internal_orders = [o for o in orders if str(o.get("machine_code") or "") in internal_machine_codes]
+    overlaps = detect_schedule_overlaps(internal_orders)
     overlapping_codes = {
         code for conflict in overlaps for code in conflict.get("order_codes", [])
     }

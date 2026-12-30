@@ -180,6 +180,9 @@ def build_simulation_records(
                 "draft_customer_message": messages.get(option["option_code"]),
                 "requires_spk": bool(spk_items),
                 "spk_payload": spk_items,
+                "proposed_schedule": copy.deepcopy(option.get("proposed_schedule") or []),
+                "proposed_outbox_actions": copy.deepcopy(outbox),
+                "meta": copy.deepcopy(option.get("meta") or {}),
                 "approval_status": "PENDING",
                 "rejection_reason": None,
             }

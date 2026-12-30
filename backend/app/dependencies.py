@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.db import InvalidSessionIdError, SessionRepository, SupabaseSessionRepository
 from app.schemas import RunStartRequest
 from app.services.agent_runner import AgentRunner, DeterministicAgentRunner
+from app.services.hitl_store import HitlStore, SupabaseHitlStore
 from app.services.run_store import RunStore, SupabaseRunStore
 
 
@@ -86,6 +87,16 @@ def get_agent_runner() -> AgentRunner:
     return _default_agent_runner()
 
 
+@lru_cache(maxsize=1)
+def _default_hitl_store() -> SupabaseHitlStore:
+    return SupabaseHitlStore()
+
+
+def get_hitl_store() -> HitlStore:
+    """Dependency penyedia repositori HITL (`approve`, `reject`) dan `outbox_items`."""
+    return _default_hitl_store()
+
+
 def _as_utc(value: datetime | str) -> datetime:
     if isinstance(value, str):
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -140,15 +151,16 @@ def require_agent_cooldown(
     return session_id
 
 
-def resolve_run_start_session_id(
-    payload: RunStartRequest,
-    x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
-    session_id: Annotated[str | None, Query(description="ID sesi demo terisolasi")] = None,
+def resolve_any_session_id(
+    *,
+    x_session_id: str | None = None,
+    query_session_id: str | None = None,
+    body_session_id: str | None = None,
 ) -> str:
-    """Ambil dan validasi `session_id` untuk `POST /runs/start` dari header, query, atau body."""
+    """Validasi `session_id` yang bisa berasal dari header `X-Session-Id`, query, atau body."""
     header_val = x_session_id.strip() if x_session_id is not None else ""
-    query_val = session_id.strip() if session_id is not None else ""
-    body_val = payload.session_id.strip() if payload.session_id is not None else ""
+    query_val = query_session_id.strip() if query_session_id is not None else ""
+    body_val = body_session_id.strip() if body_session_id is not None else ""
 
     provided = [val for val in (header_val, query_val, body_val) if val]
     if len(set(provided)) > 1:
@@ -163,6 +175,19 @@ def resolve_run_start_session_id(
     if len(resolved) > 128 or any(ch.isspace() for ch in resolved):
         raise InvalidSessionIdError("Format session_id tidak valid (maks. 128 karakter tanpa spasi).")
     return resolved
+
+
+def resolve_run_start_session_id(
+    payload: RunStartRequest,
+    x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
+    session_id: Annotated[str | None, Query(description="ID sesi demo terisolasi")] = None,
+) -> str:
+    """Ambil dan validasi `session_id` untuk `POST /runs/start` dari header, query, atau body."""
+    return resolve_any_session_id(
+        x_session_id=x_session_id,
+        query_session_id=session_id,
+        body_session_id=payload.session_id,
+    )
 
 
 def acquire_agent_cooldown_slot(

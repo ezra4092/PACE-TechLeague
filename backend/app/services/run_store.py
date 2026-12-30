@@ -334,16 +334,32 @@ class SupabaseRunStore:
         if not records:
             return []
 
-        json_fields = {"affected_order_codes", "proposed_state_json", "spk_payload"}
+        json_fields = {
+            "affected_order_codes",
+            "proposed_state_json",
+            "spk_payload",
+            "proposed_schedule",
+            "proposed_outbox_actions",
+            "outbox_plan",
+            "meta",
+        }
         try:
             with self._connection_factory() as conn:
                 with conn.cursor() as cur:
                     cols_map = self._inspect_columns(cur)
                     sim_cols = cols_map.get("simulations", {})
                     for record in records:
-                        candidate = {**record, "session_id": session_id}
+                        candidate = {
+                            **record,
+                            "session_id": session_id,
+                            "outbox_plan": record.get("proposed_outbox_actions", []),
+                        }
                         if not sim_cols:
-                            candidate = {k: v for k, v in record.items() if k != "simulation_id"}
+                            candidate = {
+                                k: v
+                                for k, v in record.items()
+                                if k not in {"simulation_id", "proposed_schedule", "proposed_outbox_actions", "meta"}
+                            }
                             data = self._filter_and_serialize({}, candidate, json_fields=json_fields)
                         else:
                             data = self._filter_and_serialize(sim_cols, candidate, json_fields=json_fields)
