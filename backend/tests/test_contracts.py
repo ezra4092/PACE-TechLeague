@@ -1,5 +1,7 @@
 """Test kontrak: keluaran optimizer wajib lolos skema Pydantic (ezra & ahza pakai ini)."""
 
+import uuid
+
 import pytest
 from pydantic import ValidationError
 
@@ -9,6 +11,7 @@ from app.contracts import (
     PolicyConstraints,
     RecoveryOption,
     ToolLogEntry,
+    coerce_constraints,
 )
 from app.services.optimizer import generate_options
 
@@ -77,3 +80,49 @@ def test_tool_log_and_run_state_are_serializable_for_polling():
     payload = run.model_dump(mode="json")
     assert payload["tool_logs"][0]["tool_name"] == "inspect_operational_state"
     assert payload["status"] == "AWAITING_APPROVAL"
+
+
+def test_all_incident_types_validate_against_optimizer_contract():
+    seed = load_seed()
+    scenarios = [
+        {"incident_type": "RISK_AUDIT"},
+        _machine_down(4),
+        {
+            "incident_type": "RUSH_ORDER",
+            "rush_order": {
+                "order_code": "ORD-RUSH-01",
+                "product_code": "KAOS_SABLON",
+                "qty": 10,
+                "sla_deadline_minute": 240,
+                "value_idr": 1200000,
+                "estimated_margin_idr": 350000,
+                "margin_floor_idr": 100000,
+            },
+        },
+    ]
+    for constraints in scenarios:
+        result = OptimizerResult.model_validate(generate_options(seed, constraints))
+        assert result.status == "OK"
+        for option in result.options:
+            parsed_uuid = uuid.UUID(option.simulation_id)
+            assert str(parsed_uuid) == option.simulation_id
+
+
+def test_coerce_constraints_normalizes_llm_payload_quirks():
+    parsed = coerce_constraints(
+        {
+            "incident_type": "MACHINE_DOWN",
+            "affected_machine": "A",
+            "downtime_minutes": "240 menit",
+            "rush_order": False,
+            "locked_orders": "ORD-01, ORD-02",
+            "forbid_subvendor": "ya",
+            "max_margin_loss_idr": "Rp50.000",
+            "unknown_extra_field": "ignored",
+        }
+    )
+    assert parsed.downtime_minutes == 240
+    assert parsed.rush_order is None
+    assert parsed.locked_orders == ["ORD-01", "ORD-02"]
+    assert parsed.forbid_subvendor is True
+    assert parsed.max_margin_loss_idr == 50000
