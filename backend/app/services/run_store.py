@@ -312,6 +312,9 @@ class SupabaseRunStore:
             "tool_result_raw": raw_result,
             "status": status,
             "latency_ms": latency_ms,
+            "engine": log_entry.get("engine") or "safe-mode",
+            "model_id": log_entry.get("model_id"),
+            "fallback_reason": log_entry.get("fallback_reason"),
         }
 
     def save_simulations(
@@ -540,6 +543,9 @@ class InMemoryRunStore:
             "tool_result_raw": truncate_tool_result_raw(log_entry.get("tool_result_raw")),
             "status": str(log_entry.get("status") or "OK"),
             "latency_ms": max(0, int(log_entry.get("latency_ms") or 0)),
+            "engine": log_entry.get("engine") or "safe-mode",
+            "model_id": log_entry.get("model_id"),
+            "fallback_reason": log_entry.get("fallback_reason"),
         }
         self.agent_tool_logs.setdefault(run_id, []).append(copy.deepcopy(entry))
         return entry

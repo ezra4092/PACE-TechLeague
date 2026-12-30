@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, Callable, Protocol, Union
 
+from app.config import load_backend_env
 from app.contracts import PolicyConstraints, coerce_constraints
 from app.services.dashboard_service import build_dashboard_response
 from app.services.llm_adapter import LLMAdapter
@@ -116,8 +117,12 @@ def _build_deterministic_constraints(
             raw["affected_machine"] = payload["affected_machine"]
         elif payload.get("machine_code") is not None:
             raw["affected_machine"] = payload["machine_code"]
+        elif payload.get("is_preset"):
+            raw["affected_machine"] = "A"
         if payload.get("downtime_minutes") is not None:
             raw["downtime_minutes"] = payload["downtime_minutes"]
+        elif payload.get("is_preset"):
+            raw["downtime_minutes"] = 240
     elif trigger_type == "RUSH_ORDER":
         if isinstance(payload.get("rush_order"), dict):
             raw["rush_order"] = dict(payload["rush_order"])
@@ -137,8 +142,25 @@ def _build_deterministic_constraints(
                 )
                 if key in payload
             }
+        elif payload.get("is_preset"):
+            raw["rush_order"] = {
+                "order_code": "ORD-RUSH-01",
+                "product_code": "KAOS_SABLON",
+                "qty": 10,
+                "sla_deadline_minute": 240,
+                "value_idr": 1200000,
+                "estimated_margin_idr": 350000,
+                "margin_floor_idr": 100000,
+            }
 
-    for key in ("locked_orders", "unlock_orders", "forbid_subvendor", "max_margin_loss_idr", "subvendor_code"):
+    for key in (
+        "locked_orders",
+        "locked_order_codes",
+        "unlock_orders",
+        "forbid_subvendor",
+        "max_margin_loss_idr",
+        "subvendor_code",
+    ):
         if key in payload and payload[key] is not None:
             raw[key] = payload[key]
 
@@ -267,7 +289,16 @@ class DeterministicAgentRunner:
             session_id=session_id,
             cooldown_seconds=12,
         )
-        overlaps = detect_schedule_overlaps(snapshot_state.get("orders") or [])
+        internal_machine_codes = {
+            str(m.get("code") or "")
+            for m in (snapshot_state.get("machines") or [])
+            if m.get("code")
+        }
+        internal_orders = [
+            o for o in (snapshot_state.get("orders") or [])
+            if str(o.get("machine_code") or "") in internal_machine_codes
+        ]
+        overlaps = detect_schedule_overlaps(internal_orders)
         latency = max(1, int((time.perf_counter() - t0) * 1000))
         yield AgentStepEvent(
             step_number=step,
@@ -506,4 +537,5 @@ class DeterministicAgentRunner:
 
 def create_agent_runner_from_env() -> DeterministicAgentRunner:
     """Bangun `DeterministicAgentRunner` yang terhubung ke `LLMAdapter` 3 lapis dari `.env`."""
+    load_backend_env()
     return DeterministicAgentRunner(llm_adapter=LLMAdapter.from_env())

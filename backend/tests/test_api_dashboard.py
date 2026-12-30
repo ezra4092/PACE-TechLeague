@@ -72,7 +72,14 @@ def test_health_endpoint_ok():
     with TestClient(app) as client:
         resp = client.get("/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "database": "connected", "select_result": 1}
+    body = resp.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "connected"
+    assert body["select_result"] == 1
+    assert isinstance(body["db_latency_ms"], int)
+    assert body["db_latency_ms"] >= 0
+    assert body["llm_mode"] in {"GEMINI", "DEEPSEEK", "SAFE_MODE_FALLBACK"}
+    assert body["force_safe_mode"] is False
 
 
 def test_health_endpoint_returns_500_without_leaking_secrets():

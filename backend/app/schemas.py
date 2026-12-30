@@ -16,6 +16,10 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     database: Literal["connected"] = "connected"
     select_result: int = 1
+    db_latency_ms: int = 0
+    llm_mode: Literal["GEMINI", "DEEPSEEK", "SAFE_MODE_FALLBACK"] = "SAFE_MODE_FALLBACK"
+    force_safe_mode: bool = False
+    active_model: str | None = None
 
 
 class MachineState(BaseModel):
@@ -206,3 +210,51 @@ class RejectRunResponse(BaseModel):
     rejection_feedback: str | None = None
     next_run_hint: dict[str, Any]
     completed_at: str
+
+
+class WorkspaceMachinePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=32)
+    status: Literal["ACTIVE", "DOWN"] | None = None
+    down_from: int | None = Field(default=None, ge=0, le=720)
+    down_until: int | None = Field(default=None, ge=0, le=720)
+
+
+class WorkspaceMaterialPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=64)
+    stock_qty: float = Field(ge=0)
+
+
+class WorkspaceOrderPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = Field(min_length=1, max_length=64)
+    channel: str | None = None
+    product_code: str | None = None
+    qty: int | None = Field(default=None, gt=0)
+    machine_code: str | None = None
+    duration_minutes: int | None = Field(default=None, gt=0)
+    sla_deadline_minute: int | None = Field(default=None, ge=0)
+    value_idr: int | None = Field(default=None, ge=0)
+    estimated_margin_idr: int | None = Field(default=None, ge=0)
+    margin_floor_idr: int | None = Field(default=None, ge=0)
+    scheduled_start: int | None = Field(default=None, ge=0)
+    scheduled_end: int | None = Field(default=None, gt=0)
+    is_locked: bool | None = None
+    is_rush: bool | None = None
+
+
+class WorkspacePatchRequest(BaseModel):
+    """Payload CRUD mini pada `PATCH /api/workspace` (PRD v2.1 §2.2 poin 3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    machines: list[WorkspaceMachinePatch] | None = None
+    materials: list[WorkspaceMaterialPatch] | None = None
+    orders: list[WorkspaceOrderPatch] | None = None
+    lock_orders: list[str] | None = None
+    unlock_orders: list[str] | None = None
+    delete_order_codes: list[str] | None = None

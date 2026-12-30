@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import functools
 import json
+import time
 import uuid
 from typing import Annotated, Any, AsyncIterator
 
@@ -15,7 +16,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_settings
-from app.db import DatabaseError, InvalidSessionIdError, SessionRepository
+from app.db import DatabaseError, InvalidSessionIdError, SessionRepository, WorkspacePatchError
 from app.dependencies import (
     CooldownExceededError,
     MissingSessionIdError,
@@ -40,6 +41,7 @@ from app.schemas import (
     RejectRunRequest,
     RejectRunResponse,
     RunStartRequest,
+    WorkspacePatchRequest,
 )
 from app.services.agent_runner import AgentProposalEvent, AgentRunner, AgentStepEvent
 from app.services.dashboard_service import build_dashboard_response
@@ -49,6 +51,7 @@ from app.services.hitl_store import (
     HitlResourceNotFoundError,
     HitlStore,
 )
+from app.services.llm_adapter import LLMConfig, resolve_llm_status
 from app.services.run_store import RunStore
 from app.services.spk_pdf import build_spk_filename, render_spk_pdf
 
@@ -80,18 +83,20 @@ def create_app() -> FastAPI:
         description="Backend API PACE: health check Supabase, dashboard terisolasi sesi, reset demo, dan cooldown.",
     )
 
-    allow_credentials = "*" not in settings.cors_origins
+    allow_credentials = "*" not in settings.allowed_origins
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=settings.allowed_origins,
         allow_credentials=allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Disposition", "Retry-After"],
     )
 
     @application.exception_handler(MissingSessionIdError)
     @application.exception_handler(SessionMismatchError)
     @application.exception_handler(InvalidSessionIdError)
+    @application.exception_handler(WorkspacePatchError)
     @application.exception_handler(HitlBadRequestError)
     async def handle_bad_session_id(_request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
@@ -136,10 +141,35 @@ def create_app() -> FastAPI:
         responses={500: {"model": ErrorResponse}},
         tags=["System"],
     )
-    def health_check(repo: SessionRepository = Depends(get_session_repository)) -> HealthResponse:
+    def health_check(
+        repo: SessionRepository = Depends(get_session_repository),
+        app_settings: Settings = Depends(get_settings),
+    ) -> HealthResponse:
         """Pastikan server hidup dan koneksi Supabase PostgreSQL aktif (`SELECT 1`)."""
+        started = time.perf_counter()
         result = repo.ping()
-        return HealthResponse(status="ok", database="connected", select_result=result)
+        latency_ms = max(0, int((time.perf_counter() - started) * 1000))
+        llm_info = resolve_llm_status(
+            LLMConfig(
+                gemini_api_key=app_settings.gemini_api_key,
+                gemini_model=app_settings.gemini_model,
+                gemini_timeout_seconds=app_settings.gemini_timeout_seconds,
+                llm_base_url=app_settings.llm_base_url,
+                llm_api_key=app_settings.llm_api_key,
+                llm_model=app_settings.llm_model,
+                llm_timeout_seconds=app_settings.llm_timeout_seconds,
+                force_safe_mode=app_settings.force_safe_mode,
+            )
+        )
+        return HealthResponse(
+            status="ok",
+            database="connected",
+            select_result=result,
+            db_latency_ms=latency_ms,
+            llm_mode=llm_info["llm_mode"],
+            force_safe_mode=llm_info["force_safe_mode"],
+            active_model=llm_info["active_model"],
+        )
 
     @application.get(
         "/dashboard",
@@ -165,6 +195,47 @@ def create_app() -> FastAPI:
             cooldown_seconds=app_settings.agent_cooldown_seconds,
             retry_after_seconds=retry_after,
             seeded=seeded,
+        )
+
+    @application.get(
+        "/api/workspace",
+        response_model=DashboardResponse,
+        responses={400: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["Workspace"],
+    )
+    def get_workspace(
+        session_id: str = Depends(resolve_session_id),
+        repo: SessionRepository = Depends(get_session_repository),
+        app_settings: Settings = Depends(get_settings),
+    ) -> DashboardResponse:
+        """Baca workspace terisolasi per `session_id` (kontrak PRD v2.1 §3.4)."""
+        return get_dashboard(session_id=session_id, repo=repo, app_settings=app_settings)
+
+    @application.patch(
+        "/api/workspace",
+        response_model=DashboardResponse,
+        responses={400: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["Workspace"],
+    )
+    def patch_workspace(
+        payload: WorkspacePatchRequest,
+        session_id: str = Depends(resolve_session_id),
+        repo: SessionRepository = Depends(get_session_repository),
+        app_settings: Settings = Depends(get_settings),
+    ) -> DashboardResponse:
+        """CRUD mini workspace terisolasi per `session_id` (mesin, stok bahan, lock/edit/hapus order)."""
+        raw_state = repo.patch_workspace(session_id, payload.model_dump(exclude_none=True))
+        retry_after = compute_cooldown_remaining(
+            raw_state.get("last_agent_run_at"),
+            app_settings.agent_cooldown_seconds,
+            now=raw_state.get("_current_time"),
+        )
+        return build_dashboard_response(
+            raw_state,
+            session_id=session_id,
+            cooldown_seconds=app_settings.agent_cooldown_seconds,
+            retry_after_seconds=retry_after,
+            seeded=False,
         )
 
     @application.post(
@@ -206,6 +277,28 @@ def create_app() -> FastAPI:
             cooldown_seconds=app_settings.agent_cooldown_seconds,
             retry_after_seconds=retry_after,
             seeded=True,
+        )
+
+    @application.post(
+        "/api/workspace/reset",
+        response_model=DashboardResponse,
+        responses={400: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["Workspace"],
+    )
+    def reset_workspace(
+        x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
+        session_id: Annotated[str | None, Query(description="ID sesi demo yang direset")] = None,
+        payload: Annotated[ResetDemoRequest | None, Body()] = None,
+        repo: SessionRepository = Depends(get_session_repository),
+        app_settings: Settings = Depends(get_settings),
+    ) -> DashboardResponse:
+        """Reset Demo 1-klik per `session_id` tanpa menghapus `last_agent_run_at` (PRD v2.1 §3.4)."""
+        return reset_demo(
+            x_session_id=x_session_id,
+            session_id=session_id,
+            payload=payload,
+            repo=repo,
+            app_settings=app_settings,
         )
 
     @application.post(
@@ -359,6 +452,9 @@ def create_app() -> FastAPI:
                         "status": "AWAITING_APPROVAL",
                         "optimizer_status": opt_result.get("status"),
                         "steps_used": steps_used,
+                        "execution_mode": proposal_event.execution_mode,
+                        "engine": proposal_event.engine,
+                        "model_id": proposal_event.model_id,
                         "recommendation": opt_result.get("recommended_option_code"),
                         "recommended_reason": opt_result.get("recommended_reason"),
                         "relaxation_note": proposal_event.relaxation_note,
@@ -375,6 +471,7 @@ def create_app() -> FastAPI:
                         "session_id": session_id,
                         "status": "AWAITING_APPROVAL",
                         "steps_used": steps_used,
+                        "execution_mode": proposal_event.execution_mode,
                     },
                 )
                 await asyncio.sleep(0)
@@ -450,6 +547,7 @@ def create_app() -> FastAPI:
         x_session_id: Annotated[str | None, Header(alias="X-Session-Id")] = None,
         session_id: Annotated[str | None, Query(description="ID sesi demo terisolasi")] = None,
         hitl_store: HitlStore = Depends(get_hitl_store),
+        app_settings: Settings = Depends(get_settings),
     ) -> ApproveRunResponse:
         """Setujui satu opsi simulasi secara atomik (komit jadwal ke `orders` & tulis `outbox_items`)."""
         if payload.approved is False:
@@ -464,7 +562,7 @@ def create_app() -> FastAPI:
             session_id=resolved_session_id,
             simulation_id=payload.simulation_id.strip(),
             edited_customer_message=payload.edited_customer_message,
-            webhook_url=payload.webhook_url,
+            webhook_url=payload.webhook_url or app_settings.default_webhook_url or None,
         )
         return ApproveRunResponse(**result)
 

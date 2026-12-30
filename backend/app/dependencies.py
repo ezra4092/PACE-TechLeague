@@ -9,10 +9,14 @@ from typing import Annotated
 
 from fastapi import Depends, Header, Query
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, load_backend_env
 from app.db import InvalidSessionIdError, SessionRepository, SupabaseSessionRepository
 from app.schemas import RunStartRequest
-from app.services.agent_runner import AgentRunner, DeterministicAgentRunner
+from app.services.agent_runner import (
+    AgentRunner,
+    DeterministicAgentRunner,
+    create_agent_runner_from_env,
+)
 from app.services.hitl_store import HitlStore, SupabaseHitlStore
 from app.services.run_store import RunStore, SupabaseRunStore
 
@@ -79,7 +83,8 @@ def get_run_store() -> RunStore:
 
 @lru_cache(maxsize=1)
 def _default_agent_runner() -> DeterministicAgentRunner:
-    return DeterministicAgentRunner()
+    load_backend_env()
+    return create_agent_runner_from_env()
 
 
 def get_agent_runner() -> AgentRunner:

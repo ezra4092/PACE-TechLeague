@@ -135,6 +135,34 @@ class LLMConfig:
         )
 
 
+def resolve_llm_status(config: LLMConfig | None = None) -> dict[str, Any]:
+    """Ringkas mode LLM aktif tanpa membocorkan API key atau URL rahasia."""
+    cfg = config or LLMConfig.from_env()
+    if cfg.force_safe_mode:
+        return {
+            "llm_mode": "SAFE_MODE_FALLBACK",
+            "force_safe_mode": True,
+            "active_model": None,
+        }
+    if not _is_placeholder(cfg.gemini_api_key):
+        return {
+            "llm_mode": "GEMINI",
+            "force_safe_mode": False,
+            "active_model": cfg.gemini_model,
+        }
+    if not _is_placeholder(cfg.llm_api_key) and cfg.llm_base_url:
+        return {
+            "llm_mode": "DEEPSEEK",
+            "force_safe_mode": False,
+            "active_model": cfg.llm_model,
+        }
+    return {
+        "llm_mode": "SAFE_MODE_FALLBACK",
+        "force_safe_mode": False,
+        "active_model": None,
+    }
+
+
 @dataclass(frozen=True)
 class ConstraintExtractionResult:
     """Keluaran terstandar adapter LLM beserta metadata transparansi untuk trace."""
