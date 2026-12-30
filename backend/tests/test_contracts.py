@@ -126,3 +126,27 @@ def test_coerce_constraints_normalizes_llm_payload_quirks():
     assert parsed.locked_orders == ["ORD-01", "ORD-02"]
     assert parsed.forbid_subvendor is True
     assert parsed.max_margin_loss_idr == 50000
+
+
+def test_coerce_constraints_supports_locked_order_codes_and_machine_aliases():
+    parsed = coerce_constraints(
+        {
+            "incident_type": "MACHINE_DOWN",
+            "affected_machine": "MCH-A",
+            "downtime_minutes": 180,
+            "locked_orders": ["ORD-01"],
+            "locked_order_codes": ["ORD-01", "ORD-02"],
+        }
+    )
+    assert parsed.affected_machine == "A"
+    assert parsed.locked_orders == ["ORD-01", "ORD-02"]
+
+    parsed_b = coerce_constraints(
+        {
+            "incident_type": "MACHINE_DOWN",
+            "affected_machine": "Mesin B",
+            "locked_order_codes": ["ORD-03"],
+        }
+    )
+    assert parsed_b.affected_machine == "B"
+    assert parsed_b.locked_orders == ["ORD-03"]

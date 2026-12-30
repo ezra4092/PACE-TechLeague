@@ -23,10 +23,15 @@ AgentRunStatus = Literal["RUNNING", "AWAITING_APPROVAL", "COMMITTED", "REJECTED"
 TracePhase = Literal["PRE_HITL", "POST_HITL"]
 OutboxType = Literal["SPK_SUBVENDOR", "CUSTOMER_MESSAGE", "MOCK_WEBHOOK"]
 
-# Engine LLM yang boleh muncul di trace. Urutan prioritas produksi:
-# managed (OpenAI-compatible) -> gemini -> safe-mode deterministik.
+ExecutionMode = Literal["GEMINI", "DEEPSEEK", "SAFE_MODE_FALLBACK"]
+
+# Engine LLM yang boleh muncul di trace. Urutan prioritas produksi (PRD v2.1):
+# gemini-3.5-flash-lite (primer) -> deepseek-v4.1-flash (sekunder) -> safe-mode deterministik.
 LLMEngine = Literal[
+    "gemini-3.5-flash-lite",
+    "gemini",
     "deepseek-v4.1-flash",
+    "deepseek",
     "gemini-3.8-flash",
     "gemini-2.5-flash",
     "safe-mode",
@@ -197,16 +202,42 @@ def _clean_rush_order(value: Any) -> dict | None:
     return None
 
 
+def _normalize_order_list(value: Any) -> list[str]:
+    if isinstance(value, str) and value.strip():
+        return [item.strip() for item in value.split(",") if item.strip()]
+    if isinstance(value, (list, tuple, set)):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return []
+
+
+def _normalize_machine(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip().upper()
+    if text in FALSY_STRINGS or text.lower() in FALSY_STRINGS:
+        return None
+    if text in {"A", "MCH-A", "MCH_A", "MESIN A", "MESIN-A", "MACHINE A"}:
+        return "A"
+    if text in {"B", "MCH-B", "MCH_B", "MESIN B", "MESIN-B", "MACHINE B"}:
+        return "B"
+    return text
+
+
 def coerce_constraints(raw: dict[str, Any]) -> PolicyConstraints:
     """Bangun `PolicyConstraints` dari JSON LLM secara toleran namun tetap ketat di nilai.
 
     Toleransi yang diberikan hanya untuk bentuk yang wajar dari model:
-    `true/false` pada `rush_order`, angka berbentuk string, dan field asing
-    (dibuang, bukan membuat seluruh payload gagal). Nilai enum tetap divalidasi.
+    `true/false` pada `rush_order`, angka berbentuk string, alias
+    `locked_order_codes` -> `locked_orders`, normalisasi `MCH-A`/`Mesin B` -> `A`/`B`,
+    dan field asing (dibuang, bukan membuat seluruh payload gagal).
+    Nilai enum tetap divalidasi.
     """
     data = dict(raw)
 
     data["rush_order"] = _clean_rush_order(data.get("rush_order"))
+
+    if "affected_machine" in data:
+        data["affected_machine"] = _normalize_machine(data.get("affected_machine"))
 
     for key in ("downtime_minutes", "max_margin_loss_idr"):
         value = data.get(key)
@@ -216,12 +247,21 @@ def coerce_constraints(raw: dict[str, Any]) -> PolicyConstraints:
         elif isinstance(value, float):
             data[key] = int(round(value))
 
-    for key in ("locked_orders", "unlock_orders"):
-        value = data.get(key)
-        if isinstance(value, str) and value.strip():
-            data[key] = [item.strip() for item in value.split(",") if item.strip()]
-        elif value is None:
-            data[key] = []
+    # Alias kontrak `POST /api/runs/{run_id}/reject`: locked_order_codes[] -> locked_orders[]
+    if "locked_orders" in data or "locked_order_codes" in data:
+        merged_locked: list[str] = []
+        seen_locked: set[str] = set()
+        for item in (
+            _normalize_order_list(data.get("locked_orders"))
+            + _normalize_order_list(data.get("locked_order_codes"))
+        ):
+            if item not in seen_locked:
+                seen_locked.add(item)
+                merged_locked.append(item)
+        data["locked_orders"] = merged_locked
+
+    if "unlock_orders" in data:
+        data["unlock_orders"] = _normalize_order_list(data.get("unlock_orders"))
 
     if isinstance(data.get("forbid_subvendor"), str):
         data["forbid_subvendor"] = data["forbid_subvendor"].strip().lower() in {"true", "ya", "yes", "1"}
