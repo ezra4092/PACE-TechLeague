@@ -991,6 +991,16 @@
                 </div>
 
                 <div>
+                  <label class="muted" style="font-size:11px;display:block;margin-bottom:4px;">Pilih Engine / Agent (Mode Uji)</label>
+                  <select id="agentEngineSelect" style="width:100%;">
+                    <option value="auto">Auto (3 Lapis: Gemini → DeepSeek → Safe-Mode)</option>
+                    <option value="gemini">Gemini Only (gemini-3.5-flash-lite)</option>
+                    <option value="deepseek">DeepSeek Only (deepseek-v4.1-flash)</option>
+                    <option value="safe-mode">Safe-Mode Deterministik (Rule-Based)</option>
+                  </select>
+                </div>
+
+                <div>
                   <label class="muted" style="font-size:11px;display:block;margin-bottom:4px;">Instruksi Operasional</label>
                   <textarea id="promptInput" placeholder="Contoh: Mesin A mati 4 jam mulai jam 09.00, amankan ORD-01"></textarea>
                 </div>
@@ -1749,12 +1759,19 @@
 
       const body = document.getElementById("popBody");
       if (appState.popTab === "run") {
+        const curEng = (document.getElementById("agentEngineSelect") && document.getElementById("agentEngineSelect").value) || "auto";
         body.innerHTML = `
           <div class="row-gap">
             <button class="btn sm" onclick="applyPreset('RISK_AUDIT');toast('Preset Risiko diisi','ok')">Risiko</button>
             <button class="btn sm" onclick="applyPreset('MACHINE_DOWN');toast('Preset Mesin Rusak diisi','ok')">Mesin Rusak</button>
             <button class="btn sm" onclick="applyPreset('RUSH_ORDER');toast('Preset Order Kilat diisi','ok')">Order Kilat</button>
           </div>
+          <select id="popEngine" style="width:100%;">
+            <option value="auto" ${curEng === "auto" ? "selected" : ""}>Auto (3 Lapis)</option>
+            <option value="gemini" ${curEng === "gemini" ? "selected" : ""}>Gemini Only</option>
+            <option value="deepseek" ${curEng === "deepseek" ? "selected" : ""}>DeepSeek Only</option>
+            <option value="safe-mode" ${curEng === "safe-mode" ? "selected" : ""}>Safe-Mode</option>
+          </select>
           <textarea id="popPrompt" placeholder="Instruksi bebas...">${esc(document.getElementById("promptInput").value)}</textarea>
           <button class="btn dark" style="width:100%;" onclick="runFromPopover()">Jalankan Agen</button>
         `;
@@ -1803,7 +1820,9 @@
 
     function runFromPopover() {
       const val = document.getElementById("popPrompt").value;
+      const eng = document.getElementById("popEngine").value;
       document.getElementById("promptInput").value = val;
+      document.getElementById("agentEngineSelect").value = eng;
       runAgent();
     }
 
@@ -1927,10 +1946,16 @@
       renderTrace();
       renderHitl();
 
+      const engineChoice = opts.engineChoice || (document.getElementById("agentEngineSelect") && document.getElementById("agentEngineSelect").value) || "auto";
+
       try {
         const resp = await apiFetch("/runs/start", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "X-Playground-Engine": engineChoice,
+          },
           body: JSON.stringify({
             trigger_type: triggerType,
             trigger_payload: triggerPayload,

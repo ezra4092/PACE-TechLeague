@@ -18,9 +18,9 @@ import copy
 import sys
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.responses import HTMLResponse
 import uvicorn
 
@@ -38,7 +38,7 @@ from app.dependencies import (  # noqa: E402
     get_session_repository,
 )
 from app.main import create_app  # noqa: E402
-from app.services.agent_runner import DeterministicAgentRunner, create_agent_runner_from_env  # noqa: E402
+from app.services.agent_runner import AgentRunner, DeterministicAgentRunner  # noqa: E402
 from app.services.hitl_store import InMemoryHitlStore  # noqa: E402
 from app.services.llm_adapter import LLMAdapter, LLMConfig, resolve_llm_status  # noqa: E402
 from app.services.run_store import InMemoryRunStore  # noqa: E402
@@ -176,11 +176,28 @@ def build_playground_app(
         app.dependency_overrides[get_run_store] = lambda: run_store
         app.dependency_overrides[get_hitl_store] = lambda: hitl_store
 
-    if force_safe_mode:
-        runner = DeterministicAgentRunner(llm_adapter=LLMAdapter(config=llm_cfg))
-    else:
-        runner = create_agent_runner_from_env()
-    app.dependency_overrides[get_agent_runner] = lambda: runner
+    runners_by_mode = {
+        "auto": DeterministicAgentRunner(llm_adapter=LLMAdapter(config=llm_cfg)),
+        "gemini": DeterministicAgentRunner(
+            llm_adapter=LLMAdapter(config=replace(llm_cfg, llm_api_key="", force_safe_mode=False))
+        ),
+        "deepseek": DeterministicAgentRunner(
+            llm_adapter=LLMAdapter(config=replace(llm_cfg, gemini_api_key="", force_safe_mode=False))
+        ),
+        "safe-mode": DeterministicAgentRunner(
+            llm_adapter=LLMAdapter(config=replace(llm_cfg, force_safe_mode=True))
+        ),
+    }
+
+    def playground_agent_runner(
+        x_playground_engine: Annotated[str | None, Header(alias="X-Playground-Engine")] = None,
+    ) -> AgentRunner:
+        if force_safe_mode:
+            return runners_by_mode["safe-mode"]
+        key = (x_playground_engine or "auto").strip().lower()
+        return runners_by_mode.get(key, runners_by_mode["auto"])
+
+    app.dependency_overrides[get_agent_runner] = playground_agent_runner
 
     @app.get("/", include_in_schema=False, response_class=HTMLResponse)
     def serve_wireframe_ui() -> HTMLResponse:
