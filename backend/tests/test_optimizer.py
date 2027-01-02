@@ -455,6 +455,23 @@ def test_rush_order_accepted_cleanly_and_max_options_capped_at_three():
     assert [opt["option_code"] for opt in res_tight["options"]] == ["A", "B", "D"]
 
 
+def test_rush_order_without_explicit_margin_computes_default_opportunity_cost():
+    state = load_seed()
+    constraints = {
+        "incident_type": "RUSH_ORDER",
+        "rush_order": {
+            "order_code": "ORD-RUSH",
+            "product_code": "KAOS_SABLON",
+            "qty": 10,
+            "sla_deadline_minute": 240,
+        },
+    }
+    res = generate_options(state, constraints)
+    assert res["status"] == "OK"
+    reject_opt = _option(res, STRATEGY_REJECT)
+    assert reject_opt["margin_delta_idr"] == -350_000
+
+
 def test_material_feasibility_check_and_full_shortage_no_feasible_plan():
     state = load_seed()
     # Total qty seed = 24+12+36+18+30+12 = 132 pcs -> butuh 33.0 kg KAIN_COTTON (stock 40 -> sisa 7 <= min 10 -> LOW_STOCK)

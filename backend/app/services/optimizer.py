@@ -429,6 +429,17 @@ def _with_rush(state: dict, constraints: dict) -> tuple[list[dict], str | None]:
     if duration is None:
         computed = _as_int(product.get("setup_minutes")) + _as_int(product.get("minutes_per_unit")) * qty
         duration = computed if computed > 0 else 60
+    raw_value = _as_int(rush.get("value_idr"))
+    raw_margin = _as_int(rush.get("estimated_margin_idr"))
+    value_idr = raw_value if raw_value > 0 else qty * 120_000
+    estimated_margin_idr = raw_margin if raw_margin > 0 else qty * 35_000
+    if rush.get("margin_floor_idr") is not None:
+        margin_floor_idr = _as_int(rush.get("margin_floor_idr"))
+    elif raw_margin > 0:
+        margin_floor_idr = 0
+    else:
+        margin_floor_idr = min(100_000, int(estimated_margin_idr * 0.5))
+
     order = {
         "code": str(rush.get("order_code") or "ORD-RUSH"),
         "product_code": rush.get("product_code"),
@@ -436,9 +447,9 @@ def _with_rush(state: dict, constraints: dict) -> tuple[list[dict], str | None]:
         "machine_code": rush.get("machine_code"),
         "duration_minutes": max(1, _as_int(duration, 60)),
         "sla_deadline_minute": _as_int(rush.get("sla_deadline_minute"), HORIZON_DEFAULT_MINUTES),
-        "value_idr": _as_int(rush.get("value_idr")),
-        "estimated_margin_idr": _as_int(rush.get("estimated_margin_idr")),
-        "margin_floor_idr": _as_int(rush.get("margin_floor_idr")),
+        "value_idr": value_idr,
+        "estimated_margin_idr": estimated_margin_idr,
+        "margin_floor_idr": margin_floor_idr,
         "scheduled_start": None,
         "scheduled_end": None,
         "is_locked": bool(rush.get("is_locked", False)),
