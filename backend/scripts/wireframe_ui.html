@@ -3,673 +3,1213 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PACE — Wireframe Test Playground (Backend + AI Agent)</title>
+  <title>PACE — Capacity &amp; SLA Operations Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f7f9;
-      --paper: #ffffff;
-      --ink: #16181d;
-      --muted: #5f6672;
-      --line: #cfd4dc;
-      --line-strong: #1f242d;
-      --accent: #1d4ed8;
-      --ok: #15803d;
-      --ok-bg: #eefbf3;
-      --warn: #b45309;
-      --warn-bg: #fff8e7;
-      --bad: #b91c1c;
-      --bad-bg: #fef2f2;
-      --mono: "Cascadia Code", "Consolas", "Courier New", monospace;
-      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --canvas: #F6F6F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F8F8F7;
+      --border: #EFEFEF;
+      --border-strong: #E5E5E5;
+      --ink: #080705;
+      --ink-table: #14130F;
+      --ink-cta: #222219;
+      --ink-secondary: #646464;
+      --ink-muted: #8C8C8C;
+      --coral: #ED542B;
+      --coral-soft: #FCEBE3;
+      --coral-grad: linear-gradient(135deg, #F6895F 0%, #F46E3E 52%, #ED542B 100%);
+      --ok: #2E7D52;
+      --ok-bg: #E6F6EC;
+      --bad: #B83B3B;
+      --bad-bg: #FDECEC;
+      --warn: #9A7B1C;
+      --warn-bg: #FDF8E1;
+      --sans: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
     }
 
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
 
     body {
       margin: 0;
       font-family: var(--sans);
+      background: var(--canvas);
       color: var(--ink);
-      background: var(--bg);
-      font-size: 13px;
-      line-height: 1.4;
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
-    header {
-      background: var(--paper);
-      border-bottom: 2px solid var(--line-strong);
-      padding: 10px 16px;
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--ink-muted); }
+    .secondary { color: var(--ink-secondary); }
+
+    /* App Shell */
+    .shell {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
+      min-height: 100vh;
+    }
+
+    aside.sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
+      padding: 18px 14px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      height: 100vh;
+      transition: width 0.18s ease;
+      z-index: 30;
+    }
+    aside.sidebar.collapsed { width: 72px; padding: 18px 10px; }
+    aside.sidebar.collapsed .hide-collapsed { display: none; }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
     }
 
-    .brand {
+    .brand-left {
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .brand-tag {
-      font-family: var(--mono);
-      font-size: 11px;
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--coral-grad);
+      color: #fff;
+      display: grid;
+      place-items: center;
       font-weight: 700;
-      border: 1.5px dashed var(--line-strong);
-      padding: 2px 6px;
-      background: #f1f5f9;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn-flat {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn-flat:hover { background: var(--canvas); color: var(--ink); }
+
+    .nav-group-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      padding: 0 10px;
+      margin: 14px 0 6px;
       text-transform: uppercase;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 15px;
-      letter-spacing: -0.01em;
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 4px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .nav-item:hover { background: var(--canvas); color: var(--ink); }
+    .nav-item.active {
+      background: var(--ink-cta);
+      color: #FFFFFF;
     }
 
-    .session-bar {
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .session-chip {
+      background: var(--canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+    }
+
+    .main-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Frameless Top Utility Bar */
+    .topbar {
+      padding: 16px 26px 14px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--canvas);
     }
 
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .topbar-sub {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin: 2px 0 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+    }
+    .circle-btn:hover { background: #EFEFED; }
+    .dot-coral {
+      position: absolute;
+      top: 7px; right: 7px;
+      width: 7px; height: 7px;
+      border-radius: 999px;
+      background: var(--coral);
+      border: 1.5px solid #fff;
+    }
+
+    .avatar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .avatar-dot {
+      width: 26px; height: 26px;
+      border-radius: 999px;
+      background: var(--ink-cta);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Page Content */
+    .content {
+      padding: 20px 26px 88px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .screen { display: none; flex-direction: column; gap: 20px; }
+    .screen.active { display: flex; }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .page-h2 {
+      font-size: 24px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    /* Cards & Bento */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .stack-2 {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: 100%;
+    }
+    .stack-2 > .card { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+
+    .kpi-num {
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .composite-card {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      height: 100%;
+    }
+
+    .coral-focal-card {
+      background: var(--coral-grad);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .coral-focal-card .kpi-num { color: #FFFFFF; font-size: 30px; }
+
+    .sub-card {
+      background: var(--canvas);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: #E5E5E5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--coral);
+    }
+
+    /* Pills & Badges */
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 3px 8px;
-      border: 1px solid var(--line);
-      background: #f8fafc;
-      border-radius: 3px;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-strong);
       white-space: nowrap;
     }
-    .pill.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
-    .pill.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
-    .pill.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
-    .pill.info { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+    .pill.coral { background: var(--coral-soft); color: var(--coral); border-color: transparent; }
+    .pill.dark { background: var(--ink-cta); color: #fff; border-color: transparent; }
 
-    main {
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 14px 16px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .box {
-      background: var(--paper);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 4px;
-      padding: 12px 14px;
-    }
-
-    .box.dashed { border-style: dashed; border-color: #6b7280; }
-
-    .box-head {
-      display: flex;
-      flex-wrap: wrap;
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      border-bottom: 1px dashed var(--line);
-      padding-bottom: 7px;
-      margin-bottom: 10px;
-    }
-
-    .box-title {
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      margin: 0;
-    }
-
-    .muted { color: var(--muted); font-size: 12px; }
-    .mono { font-family: var(--mono); }
-
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(150px, 1fr));
-      gap: 10px;
-    }
-
-    .kpi-card {
-      background: var(--paper);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 4px;
-      padding: 10px 12px;
-    }
-
-    .kpi-label {
-      font-family: var(--mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    .kpi-val {
-      font-size: 22px;
-      font-weight: 700;
-      margin-top: 2px;
-      font-family: var(--mono);
-    }
-
-    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-    /* Two-column main workspace */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      gap: 14px;
-      align-items: start;
-    }
-
-    /* Controls */
-    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
       font-family: var(--sans);
       font-size: 12.5px;
-      padding: 5px 8px;
-      border: 1.5px solid #9aa2b1;
-      border-radius: 3px;
-      background: #fff;
-      color: var(--ink);
-    }
-    textarea { width: 100%; resize: vertical; min-height: 62px; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-
-    button {
-      font-family: var(--mono);
-      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 10px;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 3px;
-      background: #fff;
-      color: var(--ink);
       cursor: pointer;
-      transition: background 0.1s ease;
+      transition: background 0.12s ease, opacity 0.12s ease;
     }
-    button:hover:not(:disabled) { background: #eef1f6; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background: var(--line-strong); color: #fff; }
-    button.primary:hover:not(:disabled) { background: #000; }
-    button.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.accent:hover:not(:disabled) { background: #1e40af; }
-    button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
-    button.ok:hover:not(:disabled) { background: #166534; }
-    button.danger { border-color: var(--bad); color: var(--bad); }
-    button.danger:hover:not(:disabled) { background: var(--bad-bg); }
-    button.sm { padding: 3px 7px; font-size: 11px; }
+    .btn:hover:not(:disabled) { background: var(--canvas); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.dark { background: var(--ink-cta); color: #fff; border-color: var(--ink-cta); }
+    .btn.dark:hover:not(:disabled) { background: #080705; }
+    .btn.coral { background: var(--coral); color: #fff; border-color: var(--coral); }
+    .btn.coral:hover:not(:disabled) { opacity: 0.92; }
+    .btn.danger-outline { color: var(--bad); border-color: #F3C6C6; background: #fff; }
+    .btn.danger-outline:hover:not(:disabled) { background: var(--bad-bg); }
+    .btn.sm { padding: 5px 11px; font-size: 11.5px; }
+
+    .input, select, textarea {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    textarea { width: 100%; resize: vertical; min-height: 68px; }
+    .input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink-cta); }
+
+    .seg-bar {
+      display: inline-flex;
+      background: var(--canvas);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
 
     /* Timeline */
-    .timeline-axis {
+    .tl-axis {
       display: flex;
       justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      padding-left: 116px;
-    }
-
-    .track-row {
-      display: grid;
-      grid-template-columns: 110px 1fr;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .track-label {
+      padding-left: 148px;
       font-family: var(--mono);
       font-size: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
     }
-
-    .track-bar {
+    .tl-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tl-track {
       position: relative;
-      height: 44px;
-      border: 1.5px solid var(--line-strong);
+      height: 52px;
       background:
         repeating-linear-gradient(
           to right,
           transparent 0,
           transparent calc(16.666% - 1px),
-          #e5e7eb calc(16.666% - 1px),
-          #e5e7eb 16.666%
+          var(--border) calc(16.666% - 1px),
+          var(--border) 16.666%
         ),
-        #fafbfc;
-      border-radius: 3px;
+        var(--canvas);
+      border-radius: 12px;
+      border: 1px solid var(--border);
       overflow: hidden;
     }
-
-    .track-bar.down {
+    .tl-track.down {
       background: repeating-linear-gradient(
         -45deg,
-        #fee2e2,
-        #fee2e2 6px,
-        #fef2f2 6px,
-        #fef2f2 12px
+        #FDECEC,
+        #FDECEC 8px,
+        #FFF7F7 8px,
+        #FFF7F7 16px
       );
     }
-
-    .down-overlay {
+    .tl-down-mask {
       position: absolute;
       top: 0; bottom: 0;
-      background: rgba(185, 28, 28, 0.22);
+      background: rgba(184, 59, 59, 0.16);
       border-left: 2px dashed var(--bad);
       border-right: 2px dashed var(--bad);
       pointer-events: none;
     }
-
-    .slot {
+    .tl-slot {
       position: absolute;
-      top: 4px; bottom: 4px;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 2px;
-      background: #e2e8f0;
-      padding: 2px 4px;
-      font-family: var(--mono);
-      font-size: 10px;
-      overflow: hidden;
+      top: 5px; bottom: 5px;
+      border-radius: 9px;
+      padding: 4px 8px;
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      cursor: default;
-    }
-    .slot.ON_TRACK { background: var(--ok-bg); border-color: var(--ok); }
-    .slot.AT_RISK { background: var(--warn-bg); border-color: var(--warn); }
-    .slot.LATE { background: var(--bad-bg); border-color: var(--bad); }
-    .slot.PREVIEW { background: #dbeafe; border-color: var(--accent); border-style: dashed; }
-    .slot strong { font-size: 10.5px; white-space: nowrap; }
-    .slot span { font-size: 9.5px; color: var(--muted); white-space: nowrap; }
-
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td {
-      border-bottom: 1px solid var(--line);
-      padding: 6px 6px;
-      text-align: left;
-      vertical-align: middle;
-    }
-    th {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      background: #f8fafc;
-    }
-
-    .flex-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .mt8 { margin-top: 8px; }
-    .mt12 { margin-top: 12px; }
-
-    /* Trace log */
-    .trace-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 360px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-
-    .trace-item {
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--line-strong);
-      border-radius: 3px;
-      padding: 7px 9px;
-      background: #fcfcfd;
-    }
-    .trace-item.FALLBACK { border-left-color: var(--warn); background: #fffdf5; }
-    .trace-item.ERROR { border-left-color: var(--bad); background: var(--bad-bg); }
-    .trace-item.OK { border-left-color: var(--ok); }
-
-    .trace-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 6px;
       align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      overflow: hidden;
+      border: 1px solid transparent;
+    }
+    .tl-slot.ON_TRACK { background: var(--ok-bg); color: var(--ok); border-color: #BBE5CB; }
+    .tl-slot.AT_RISK { background: var(--warn-bg); color: var(--warn); border-color: #EFE0AE; }
+    .tl-slot.LATE { background: var(--bad-bg); color: var(--bad); border-color: #F4C4C4; }
+    .tl-slot.PREVIEW { background: var(--coral-soft); color: var(--coral); border-color: #F7BFA8; }
+    .tl-lock-btn {
+      border: none;
+      background: rgba(255,255,255,0.75);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 10px;
+      cursor: pointer;
+      color: inherit;
+      flex-shrink: 0;
+    }
+
+    /* Trace timeline */
+    .trace-step {
+      position: relative;
+      padding-left: 20px;
+      padding-bottom: 12px;
+      border-left: 2px solid var(--border-strong);
+      margin-left: 6px;
+    }
+    .trace-step:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .trace-dot {
+      position: absolute;
+      left: -6px;
+      top: 3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--ok);
+      border: 2px solid var(--surface);
+    }
+    .trace-step.FALLBACK .trace-dot { background: var(--coral); }
+    .trace-step.ERROR .trace-dot { background: var(--bad); }
+
+    pre.json-box {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
       font-family: var(--mono);
       font-size: 11px;
+      overflow: auto;
+      max-height: 220px;
+      margin: 8px 0 0;
     }
 
-    pre {
-      margin: 6px 0 0;
-      padding: 6px 8px;
-      background: #f1f5f9;
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      overflow-x: auto;
-      max-height: 180px;
-    }
-
-    /* HITL cards */
-    .options-grid {
+    /* HITL Option Cards */
+    .hitl-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
     }
-
-    .option-card {
-      border: 1.5px solid var(--line-strong);
-      border-radius: 4px;
-      padding: 10px 12px;
-      background: #fff;
+    .opt-card {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--surface);
+      cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
+      transition: border-color 0.12s ease, background 0.12s ease;
     }
-    .option-card.recommended { border-color: var(--ok); background: #f9fefb; }
-    .option-card.previewing { box-shadow: 0 0 0 2px var(--accent); }
+    .opt-card:hover { border-color: var(--ink-cta); }
+    .opt-card.selected {
+      border-color: var(--coral);
+      background: #FFFBF9;
+      box-shadow: 0 0 0 1px var(--coral);
+    }
 
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 3px 8px;
-      border: 1px dashed var(--line-strong);
-      border-radius: 99px;
-      background: #fff;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
       cursor: pointer;
       user-select: none;
     }
-    .chip.active { background: var(--line-strong); color: #fff; border-style: solid; }
+    .chip.active { background: var(--ink-cta); color: #fff; border-color: var(--ink-cta); }
 
-    /* Outbox grid */
-    .outbox-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 10px;
+    /* Dark-Header Data Table (Stitch Signature) */
+    .table-wrap { overflow-x: auto; }
+    table.pace-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
     }
+    table.pace-table thead tr {
+      background: var(--ink-table);
+      color: #FFFFFF;
+    }
+    table.pace-table thead th {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    table.pace-table thead th:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+    table.pace-table thead th:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+    table.pace-table tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    table.pace-table tbody tr:last-child td { border-bottom: none; }
 
-    .outbox-card {
-      border: 1px solid var(--line-strong);
-      border-radius: 4px;
-      padding: 9px 11px;
-      background: #fcfcfd;
-      display: flex;
+    /* Toggle Switch & Stepper */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      cursor: pointer;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #D8D8D5;
+      border-radius: 999px;
+      transition: 0.16s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 3px;
+      background: #fff;
+      border-radius: 999px;
+      transition: 0.16s;
+    }
+    .switch input:checked + .slider { background: var(--ok); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+    .stepper button {
+      border: none;
+      background: transparent;
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .stepper button:hover { background: #E5E5E3; }
+
+    /* Floating Agen AI Pill & Popover (Screens 2 & 3) */
+    .fab-ai {
+      position: fixed;
+      right: 24px;
+      bottom: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--ink-cta);
+      color: #fff;
+      border: none;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(8, 7, 5, 0.16);
+      z-index: 40;
+    }
+    .fab-ai:hover { background: #080705; }
+
+    .ai-popover {
+      position: fixed;
+      right: 24px;
+      bottom: 74px;
+      width: 370px;
+      max-width: calc(100vw - 32px);
+      max-height: 78vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 14px 36px rgba(8, 7, 5, 0.14);
+      z-index: 45;
+      display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 12px;
+    }
+    .ai-popover.open { display: flex; }
+
+    /* Modal (JSON viewer / Add Order) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 7, 5, 0.35);
+      display: none;
+      place-items: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-card {
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border-strong);
+      width: 560px;
+      max-width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px;
     }
 
     #toast {
       position: fixed;
-      right: 16px;
-      bottom: 16px;
-      max-width: 420px;
-      padding: 9px 13px;
-      border: 1.5px solid var(--line-strong);
-      background: var(--line-strong);
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 22px;
+      background: var(--ink-cta);
       color: #fff;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      border-radius: 4px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
       display: none;
-      z-index: 50;
+      z-index: 70;
     }
-    #toast.error { background: var(--bad); border-color: var(--bad); }
-    #toast.ok { background: var(--ok); border-color: var(--ok); }
+    #toast.ok { background: var(--ok); }
+    #toast.error { background: var(--bad); }
 
-    .add-order-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
-      gap: 6px;
-      align-items: end;
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    @media (max-width: 1080px) {
+      .col-5, .col-7, .col-8, .col-4, .col-6 { grid-column: span 12; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .composite-card { grid-template-columns: 1fr; }
     }
-    .field { display: flex; flex-direction: column; gap: 2px; }
-    .field label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
-
-    @media (max-width: 1024px) {
-      .workspace-grid { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 760px) {
+      aside.sidebar { display: none; }
+      .content { padding: 14px 14px 80px; }
+      .topbar { padding: 12px 14px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="brand-tag">WIREFRAME TEST UI</span>
-      <h1>PACE — Backend &amp; AI Agent Playground</h1>
-    </div>
-    <div class="session-bar">
-      <span id="healthBadge" class="pill">health: ...</span>
-      <span id="llmBadge" class="pill">llm: ...</span>
-      <span id="dbModeBadge" class="pill">db: ...</span>
-      <label class="muted mono" for="sessionIdInput">X-Session-Id:</label>
-      <input id="sessionIdInput" type="text" style="width:170px;font-family:var(--mono);font-size:11px;" />
-      <button class="sm" onclick="applySessionId()">Muat Sesi</button>
-      <button class="sm" onclick="newSession()">Sesi Baru</button>
-      <button class="sm danger" onclick="resetDemo()">Reset Demo</button>
-    </div>
-  </header>
-
-  <main>
-    <!-- 1. KPI Summary Cards -->
-    <section class="kpi-grid" id="kpiGrid">
-      <div class="kpi-card">
-        <div class="kpi-label">Order Aman</div>
-        <div class="kpi-val" id="kpiOnTrack">-</div>
-        <div class="kpi-sub" id="kpiTotalOrders">dari - pesanan</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Berisiko / Telat</div>
-        <div class="kpi-val" id="kpiRiskLate">-</div>
-        <div class="kpi-sub" id="kpiRiskDetail">at_risk: -, late: -</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Total Estimasi Margin</div>
-        <div class="kpi-val" id="kpiMargin">-</div>
-        <div class="kpi-sub">Horizon 08.00 – 20.00 WIB</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Bahan Menipis</div>
-        <div class="kpi-val" id="kpiLowStock">-</div>
-        <div class="kpi-sub">LOW_STOCK / SHORTAGE</div>
-      </div>
-    </section>
-
-    <!-- 2. Main Workspace (Left: Base Admin Dashboard, Right: AI Agent + Trace) -->
-    <section class="workspace-grid">
-      <!-- LEFT: BASE ADMIN DASHBOARD -->
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div class="box">
-          <div class="box-head">
-            <h2 class="box-title">[1] Timeline Kapasitas Mesin (08.00–20.00 WIB)</h2>
-            <div class="flex-row">
-              <span id="previewBanner" class="pill info" style="display:none;">PREVIEW OPSI</span>
-              <button id="clearPreviewBtn" class="sm" style="display:none;" onclick="clearPreview()">Tutup Preview</button>
-            </div>
+  <div class="shell">
+    <!-- Persistent Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="brand-row">
+          <div class="brand-left">
+            <div class="brand-mark">P</div>
+            <span class="brand-name hide-collapsed">PACE</span>
           </div>
-          <div class="timeline-axis">
-            <span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span><span>20:00</span>
-          </div>
-          <div id="timelineTracks"></div>
-          <div class="muted" id="subvendorSummary"></div>
+          <button class="icon-btn-flat" title="Ciutkan sidebar" onclick="toggleSidebar()">⇄</button>
         </div>
 
-        <div class="box">
-          <div class="box-head">
-            <h2 class="box-title">[2] Kontrol Status Mesin &amp; Stok Bahan Utama</h2>
-            <span class="muted mono">PATCH /api/workspace</span>
-          </div>
-          <div id="machineControls" class="flex-row" style="margin-bottom:10px;"></div>
-          <table>
-            <thead>
-              <tr>
-                <th>Kode</th>
-                <th>Bahan</th>
-                <th>Butuh</th>
-                <th>Stok</th>
-                <th>Status</th>
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="materialsBody"></tbody>
-          </table>
-        </div>
+        <div class="nav-group-label hide-collapsed">Menu Utama</div>
+        <button class="nav-item active" data-nav="dashboard" onclick="navigate('dashboard')">
+          <span>◫</span><span class="hide-collapsed">Dasbor</span>
+        </button>
+        <button class="nav-item" data-nav="manajemen" onclick="navigate('manajemen')">
+          <span>⚙</span><span class="hide-collapsed">Manajemen Operasional</span>
+        </button>
+        <button class="nav-item" data-nav="outbox" onclick="navigate('outbox')">
+          <span>✉</span><span class="hide-collapsed">Kotak Keluar &amp; Dokumen</span>
+        </button>
 
-        <div class="box">
-          <div class="box-head">
-            <h2 class="box-title">[3] Daftar Pesanan &amp; CRUD Mini</h2>
-            <span class="muted mono">Lock VIP / Hapus / Tambah</span>
-          </div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Mesin</th>
-                  <th>Jadwal</th>
-                  <th>SLA</th>
-                  <th>Qty</th>
-                  <th>Status</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="ordersBody"></tbody>
-            </table>
-          </div>
-          <details class="mt12">
-            <summary class="mono" style="cursor:pointer;font-size:11.5px;font-weight:700;">+ Tambah Order Baru (CRUD Mini)</summary>
-            <div class="add-order-grid mt8">
-              <div class="field"><label>Kode</label><input id="newOrdCode" type="text" value="ORD-07" /></div>
-              <div class="field"><label>Mesin</label>
-                <select id="newOrdMachine"><option value="A">A</option><option value="B">B</option></select>
-              </div>
-              <div class="field"><label>Qty</label><input id="newOrdQty" type="number" value="10" min="1" /></div>
-              <div class="field"><label>Durasi (mnt)</label><input id="newOrdDur" type="number" value="60" min="1" /></div>
-              <div class="field"><label>SLA (mnt)</label><input id="newOrdSla" type="number" value="360" min="0" max="720" /></div>
-              <div class="field"><label>Margin (Rp)</label><input id="newOrdMargin" type="number" value="300000" min="0" /></div>
-              <button class="primary sm" onclick="addOrder()">Simpan Order</button>
-            </div>
-          </details>
-        </div>
+        <div class="nav-group-label hide-collapsed">Lainnya</div>
+        <button class="nav-item" onclick="resetDemo()">
+          <span>↺</span><span class="hide-collapsed">Atur Ulang Demo</span>
+        </button>
+        <button class="nav-item" onclick="openSessionModal()">
+          <span>⌗</span><span class="hide-collapsed">Info Sesi</span>
+        </button>
       </div>
 
-      <!-- RIGHT: AI AGENT TRIGGER & LIVE SSE TRACE -->
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div class="box">
-          <div class="box-head">
-            <h2 class="box-title">[4] Pemicu AI Agent (Fase 1 Pre-HITL)</h2>
-            <span class="muted mono">POST /runs/start (SSE)</span>
+      <div class="sidebar-footer hide-collapsed">
+        <div class="session-chip">
+          <div class="row-between">
+            <span class="muted">Sesi</span>
+            <span class="mono" id="sidebarSessionCode">-</span>
           </div>
-
-          <div class="flex-row" style="margin-bottom:8px;">
-            <button class="sm" onclick="selectPreset('RISK_AUDIT')">Preset: Mitigasi Risiko</button>
-            <button class="sm" onclick="selectPreset('MACHINE_DOWN')">Preset: Mesin A Rusak 4 Jam</button>
-            <button class="sm" onclick="selectPreset('RUSH_ORDER')">Preset: Order Kilat</button>
+          <div class="row-between" style="margin-top:4px;">
+            <span class="muted">Engine</span>
+            <span class="mono" id="sidebarLlmMode">-</span>
           </div>
+        </div>
+        <div class="row-between" style="padding:0 4px;font-size:11.5px;">
+          <span id="sidebarMachineStatus" class="secondary">2 Mesin Online</span>
+          <span class="mono muted">v2.1</span>
+        </div>
+      </div>
+    </aside>
 
-          <div class="flex-row" style="margin-bottom:8px;">
-            <div class="field" style="flex:1;min-width:160px;">
-              <label>Trigger Type</label>
-              <select id="triggerType">
-                <option value="MACHINE_DOWN">MACHINE_DOWN</option>
-                <option value="RUSH_ORDER">RUSH_ORDER</option>
-                <option value="RISK_AUDIT">RISK_AUDIT</option>
+    <!-- Main Content Column -->
+    <div class="main-wrap">
+      <!-- Frameless Top Utility Bar -->
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title" id="topbarTitle">PACE Operations Hub</h1>
+          <p class="topbar-sub" id="topbarSub">Pantau kapasitas 2 mesin dan eksekusi pemulihan SLA secara real-time.</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="outboxReportBtn" class="btn dark sm" style="display:none;" onclick="toast('Endpoint Laporan Harian PDF belum tersedia di backend (baru SPK PDF).', 'error')">↓ Laporan Harian (PDF)</button>
+          <span id="dbBadge" class="pill">db: ...</span>
+          <span id="llmTopBadge" class="pill">llm: ...</span>
+          <button class="circle-btn" title="Cari cepat (fokus pencarian)" onclick="focusSearch()">⌕</button>
+          <button class="circle-btn" title="Atur Ulang Demo" onclick="resetDemo()">↺</button>
+          <button class="circle-btn" title="Notifikasi HITL" onclick="toggleAiPopover(true)">
+            🔔<span id="notifDot" class="dot-coral" style="display:none;"></span>
+          </button>
+          <div class="avatar-pill" title="Ganti / kelola Session ID" onclick="openSessionModal()" style="cursor:pointer;">
+            <span class="avatar-dot">AD</span>
+            <span>Admin Operasional</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ==================== SCREEN 1: DASBOR (/) ==================== -->
+        <section id="screen-dashboard" class="screen active">
+          <div class="page-head">
+            <h2 class="page-h2">Dashboard Kapasitas &amp; SLA</h2>
+            <div class="row-gap">
+              <input id="dashOrderSearch" class="input" type="text" placeholder="Cari kode order..." oninput="renderDashboard()" style="width:190px;" />
+              <select id="dashStatusFilter" onchange="renderDashboard()">
+                <option value="ALL">Semua Status</option>
+                <option value="ON_TRACK">Aman (ON_TRACK)</option>
+                <option value="AT_RISK">Berisiko (AT_RISK)</option>
+                <option value="LATE">Telat (LATE)</option>
               </select>
             </div>
-            <label class="chip" id="presetModeChip" style="margin-top:14px;">
-              <input id="isPresetMode" type="checkbox" style="margin:0;" />
-              <span>Langkah 0 (Preset 0 LLM)</span>
-            </label>
           </div>
 
-          <div class="field">
-            <label>Instruksi Bahasa Natural (Teks Bebas → LLM)</label>
-            <textarea id="promptInput" placeholder="Contoh: Mesin A mati 4 jam mulai jam 9 pagi, amankan ORD-01"></textarea>
+          <!-- Top Row: Asymmetric 12-Col KPI Bento -->
+          <div class="grid-12">
+            <div class="col-5 stack-2">
+              <div class="card">
+                <div class="row-between">
+                  <span class="secondary" style="font-size:13px;font-weight:500;">Order Aman</span>
+                  <span class="pill">Hari Ini</span>
+                </div>
+                <div class="row-between" style="margin-top:8px;">
+                  <span class="kpi-num tabular" id="kpiSafeRatio">- / -</span>
+                  <span class="pill ok tabular" id="kpiSafePct">-%</span>
+                </div>
+              </div>
+              <div class="card">
+                <div class="row-between">
+                  <span class="secondary" style="font-size:13px;font-weight:500;">Berisiko / Telat</span>
+                  <span class="pill warn">Perlu Aksi</span>
+                </div>
+                <div class="row-between" style="margin-top:8px;">
+                  <span class="kpi-num tabular" id="kpiRiskTotal">- Order</span>
+                  <span class="pill bad tabular" id="kpiRiskBreakdown">- Telat · - Berisiko</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-7">
+              <div class="card composite-card">
+                <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:4px;">
+                  <div class="row-between">
+                    <span class="secondary" style="font-size:13px;font-weight:600;">Indikator Bahan Menipis</span>
+                    <span class="pill coral tabular" id="kpiMatCount">- / - Bahan</span>
+                  </div>
+                  <div id="kpiMaterialsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+                <div class="coral-focal-card">
+                  <div class="row-between">
+                    <span style="font-size:13px;font-weight:500;opacity:0.95;">Total Estimasi Margin</span>
+                    <span style="font-size:11px;background:rgba(255,255,255,0.2);padding:3px 9px;border-radius:999px;">08.00–20.00</span>
+                  </div>
+                  <div class="kpi-num tabular" id="kpiMarginVal">Rp0</div>
+                  <div style="font-size:12px;opacity:0.92;" id="kpiMarginSub">Menghitung kapasitas harian...</div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="field mt8">
-            <label>Webhook URL Opsional (contoh: https://webhook.site/...)</label>
-            <input id="webhookInput" type="url" placeholder="https://webhook.site/..." />
+          <!-- Middle Row: Timeline (8) + Jalankan Agen AI (4) -->
+          <div class="grid-12">
+            <div class="col-8">
+              <div class="card" style="height:100%;">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title">Timeline Kapasitas Mesin (08.00–20.00 WIB)</h3>
+                    <div class="row-gap" id="tlMachinePills" style="margin-top:6px;"></div>
+                  </div>
+                  <div class="seg-bar">
+                    <button class="seg-btn active" id="tabActiveSched" onclick="setTimelineMode('active')">Jadwal Aktif</button>
+                    <button class="seg-btn" id="tabCompareSched" onclick="setTimelineMode('preview')">Sebelum vs Sesudah</button>
+                  </div>
+                </div>
+
+                <div class="tl-axis">
+                  <span>08.00</span><span>10.00</span><span>12.00</span><span>14.00</span><span>16.00</span><span>18.00</span><span>20.00</span>
+                </div>
+                <div id="timelineTracks"></div>
+
+                <div class="row-between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;">
+                  <div class="row-gap">
+                    <span class="pill ok">Aman (ON_TRACK)</span>
+                    <span class="pill warn">Berisiko (AT_RISK)</span>
+                    <span class="pill bad">Telat (LATE)</span>
+                    <span class="pill coral">Pratinjau Opsi</span>
+                  </div>
+                  <span class="muted tabular" id="subvendorLine">-</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-4">
+              <div class="card" style="height:100%;display:flex;flex-direction:column;gap:10px;">
+                <div class="card-head" style="margin-bottom:0;">
+                  <h3 class="card-title">Jalankan Agen AI</h3>
+                  <span class="pill">Mode Hibrida</span>
+                </div>
+
+                <div class="row-gap">
+                  <button class="btn sm" onclick="applyPreset('RISK_AUDIT')">Cek Risiko Antrean</button>
+                  <button class="btn sm" onclick="applyPreset('MACHINE_DOWN')">Mesin Rusak</button>
+                  <button class="btn sm" onclick="applyPreset('RUSH_ORDER')">Input Order Kilat</button>
+                </div>
+
+                <div class="row-between">
+                  <select id="triggerType" style="flex:1;">
+                    <option value="MACHINE_DOWN">MACHINE_DOWN</option>
+                    <option value="RUSH_ORDER">RUSH_ORDER</option>
+                    <option value="RISK_AUDIT">RISK_AUDIT</option>
+                  </select>
+                  <label class="chip" style="padding:5px 10px;font-size:11.5px;">
+                    <input id="isPresetMode" type="checkbox" style="margin:0;" />
+                    <span>Preset 0 LLM</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label class="muted" style="font-size:11px;display:block;margin-bottom:4px;">Instruksi Operasional</label>
+                  <textarea id="promptInput" placeholder="Contoh: Mesin A mati 4 jam mulai jam 09.00, amankan ORD-01"></textarea>
+                </div>
+
+                <div>
+                  <label class="muted" style="font-size:11px;display:block;margin-bottom:4px;">Webhook Notifikasi (Opsional)</label>
+                  <input id="webhookInput" class="input" type="url" style="width:100%;" placeholder="https://webhook.site/..." />
+                </div>
+
+                <div class="row-between" style="margin-top:auto;padding-top:6px;">
+                  <span class="muted tabular" style="font-size:11.5px;" id="cooldownText">Siap · Jeda 0 dtk</span>
+                  <button class="btn dark" id="runBtn" onclick="runAgent()">Jalankan Agen</button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="flex-row mt8" style="justify-content:space-between;">
-            <span id="runStatusBadge" class="pill">status: IDLE</span>
-            <button id="runAgentBtn" class="accent" onclick="runAgent()">▶ Jalankan Agen</button>
+          <!-- Bottom Row: Live Agent Trace & Persetujuan Solusi (HITL) -->
+          <div class="grid-12">
+            <div class="col-4">
+              <div class="card" style="height:100%;">
+                <div class="card-head">
+                  <h3 class="card-title">Live Agent Trace</h3>
+                  <div class="row-gap">
+                    <span id="traceStatusPill" class="pill">IDLE</span>
+                    <span id="traceEnginePill" class="pill" style="display:none;">-</span>
+                    <button class="btn sm" id="toggleJsonBtn" onclick="toggleTraceJson()">Lihat JSON</button>
+                  </div>
+                </div>
+                <div id="traceBody">
+                  <div class="muted" style="font-size:12.5px;">Belum ada eksekusi agen. Klik preset atau tulis instruksi lalu tekan <strong>Jalankan Agen</strong>.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-8">
+              <div class="card" style="height:100%;">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title">Persetujuan Solusi (Human-in-the-Loop)</h3>
+                    <div class="muted mono" style="font-size:11px;" id="hitlSimMeta">Menunggu run Fase 1 selesai (jadwal resmi belum berubah)</div>
+                  </div>
+                  <div class="row-gap" id="hitlStatusBadges"></div>
+                </div>
+
+                <div id="hitlContainer">
+                  <div class="muted" style="font-size:12.5px;">Setelah agen selesai menjalankan Fase 1, 2–3 opsi kompromi berbasis <span class="mono">simulation_id</span> akan muncul di sini.</div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div id="cooldownHint" class="muted mono mt8" style="font-size:11px;"></div>
-        </div>
+        </section>
 
-        <div class="box">
-          <div class="box-head">
-            <h2 class="box-title">[5] Live Agent Trace (SSE Real-Time)</h2>
-            <span id="traceMeta" class="muted mono">0 langkah</span>
+        <!-- ==================== SCREEN 2: MANAJEMEN OPERASIONAL (/manajemen) ==================== -->
+        <section id="screen-manajemen" class="screen">
+          <div class="page-head">
+            <h2 class="page-h2">Manajemen Operasional</h2>
+            <span class="pill mono">PATCH /api/workspace</span>
           </div>
-          <div id="traceList" class="trace-list">
-            <div class="muted">Belum ada eksekusi agen. Klik preset atau ketik instruksi lalu tekan <strong>Jalankan Agen</strong>.</div>
+
+          <!-- Top Row: 3-Column Bento Control Cards -->
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">Kontrol Mesin</h3>
+                <span class="pill" id="mgmtMachinePill">-</span>
+              </div>
+              <div id="mgmtMachines" style="display:flex;flex-direction:column;gap:12px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">Sub-Vendor</h3>
+                <span class="pill ok">Siaga</span>
+              </div>
+              <div id="mgmtSubvendor" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">Stok Bahan</h3>
+                <span class="pill coral" id="mgmtMatPill">-</span>
+              </div>
+              <div id="mgmtMaterials" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- 3. HITL APPROVAL CONSOLE -->
-    <section class="box" id="hitlBox">
-      <div class="box-head">
-        <h2 class="box-title">[6] Konsol Persetujuan Manusia (HITL) — AWAITING_APPROVAL</h2>
-        <span id="hitlRunMeta" class="muted mono">Tidak ada run menunggu persetujuan</span>
-      </div>
+          <!-- Main Section: Antrean Pesanan (Dark-Header Table) -->
+          <div class="card">
+            <div class="card-head">
+              <div class="row-gap">
+                <h3 class="card-title">Antrean Pesanan</h3>
+                <span class="pill tabular" id="mgmtOrderCount">0 Aktif</span>
+              </div>
+              <div class="row-gap">
+                <input id="mgmtOrderSearch" class="input" type="text" placeholder="Cari pesanan..." oninput="renderManagement()" style="width:190px;" />
+                <button class="btn dark sm" onclick="openAddOrderModal()">+ Tambah Pesanan</button>
+              </div>
+            </div>
 
-      <div id="hitlNotices" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
-      <div id="hitlOptions" class="options-grid">
-        <div class="muted">Setelah agen selesai menjalankan Fase 1, 2–3 kartu kompromi berbasis <span class="mono">simulation_id</span> akan muncul di sini. Jadwal resmi belum berubah sampai Anda menekan <strong>Setujui &amp; Terapkan</strong>.</div>
-      </div>
+            <div class="table-wrap">
+              <table class="pace-table">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Pesanan</th>
+                    <th>Mesin</th>
+                    <th>Durasi</th>
+                    <th>Tenggat</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="mgmtOrdersBody"></tbody>
+              </table>
+            </div>
+            <div class="row-between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;">
+              <span class="muted">Urutkan: Tenggat SLA</span>
+              <span class="muted">Klik ikon gembok untuk mengunci/membuka order VIP</span>
+            </div>
+          </div>
+        </section>
 
-      <div id="rejectPanel" class="box dashed mt12" style="display:none;background:#fafbfc;">
-        <div class="box-head">
-          <h3 class="box-title">Tolak &amp; Simulasi Ulang + Kunci Batasan (Hard Constraints)</h3>
-          <span class="muted mono">POST /runs/{id}/reject → rerun</span>
-        </div>
-        <div class="flex-row" id="rejectChips" style="margin-bottom:8px;">
-          <span class="chip" data-chip="forbid_subvendor" onclick="toggleChip(this)">Tanpa Sub-Vendor</span>
-          <span class="chip" data-chip="lock_ORD-01" onclick="toggleChip(this)">Kunci ORD-01</span>
-          <span class="chip" data-chip="lock_ORD-02" onclick="toggleChip(this)">Kunci ORD-02</span>
-          <span class="chip" data-chip="max_loss_40k" onclick="toggleChip(this)">Maks. Rugi Rp40.000</span>
-        </div>
-        <div class="flex-row">
-          <input id="rejectFeedback" type="text" placeholder="Alasan penolakan / batasan tambahan..." style="flex:1;min-width:220px;" />
-          <button class="danger" id="rejectBtn" onclick="rejectAndRerun()">Tolak &amp; Simulasi Ulang</button>
-        </div>
-      </div>
-    </section>
+        <!-- ==================== SCREEN 3: KOTAK KELUAR & DOKUMEN (/outbox) ==================== -->
+        <section id="screen-outbox" class="screen">
+          <div class="page-head">
+            <h2 class="page-h2">Kotak Keluar &amp; Dokumen</h2>
+            <button class="btn sm" onclick="loadOutbox()">↻ Muat Ulang Outbox</button>
+          </div>
 
-    <!-- 4. OUTBOX & PDF SPK -->
-    <section class="box">
-      <div class="box-head">
-        <h2 class="box-title">[7] Outbox, SPK PDF &amp; Log Webhook</h2>
-        <div class="flex-row">
-          <span class="muted mono">GET /outbox</span>
-          <button class="sm" onclick="loadOutbox()">Muat Ulang</button>
-        </div>
+          <!-- Top Row: 2 Equal Cards (SPK Sub-Vendor & Draf Pesan Pembeli) -->
+          <div class="grid-12">
+            <div class="col-6">
+              <div class="card" style="height:100%;">
+                <div class="card-head">
+                  <h3 class="card-title">SPK Sub-Vendor</h3>
+                  <span class="pill tabular" id="spkCountBadge">0 Dokumen</span>
+                </div>
+                <div id="spkList" style="display:flex;flex-direction:column;gap:10px;"></div>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <div class="card" style="height:100%;">
+                <div class="card-head">
+                  <h3 class="card-title">Draf Pesan Pembeli</h3>
+                  <span class="pill">WA &amp; Marketplace</span>
+                </div>
+                <div id="customerMsgList" style="display:flex;flex-direction:column;gap:10px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Section: Riwayat Webhook (Dark-Header Table) -->
+          <div class="card">
+            <div class="card-head">
+              <div class="row-gap">
+                <h3 class="card-title">Riwayat Webhook</h3>
+                <span class="pill ok" id="webhookStatusPill">Siap Kirim (Mock Outbox)</span>
+              </div>
+              <div class="row-gap">
+                <input id="webhookSearch" class="input" type="text" placeholder="Cari riwayat..." oninput="renderOutbox()" style="width:180px;" />
+                <select id="webhookFilter" onchange="renderOutbox()">
+                  <option value="ALL">Semua Status</option>
+                  <option value="SENT">Berhasil / SENT</option>
+                  <option value="FAILED">Gagal</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="pace-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Tujuan Webhook</th>
+                    <th>Isi Data</th>
+                    <th>Respons</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="webhookTableBody"></tbody>
+              </table>
+            </div>
+            <div class="row-between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;">
+              <span class="muted">Urutkan: Terbaru</span>
+              <span class="muted mono">GET /outbox &amp; GET /outbox/{item_id}/pdf</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Agen AI Pill & Popover (for Manajemen & Outbox screens) -->
+  <button id="fabAiBtn" class="fab-ai" style="display:none;" onclick="toggleAiPopover()">
+    <span>✦ Agen AI</span>
+    <span id="fabPendingBadge" class="pill coral" style="display:none;padding:2px 8px;font-size:11px;">1 Persetujuan</span>
+  </button>
+
+  <div id="aiPopover" class="ai-popover">
+    <div class="row-between">
+      <strong>Agen AI</strong>
+      <button class="icon-btn-flat" onclick="toggleAiPopover(false)">✕</button>
+    </div>
+    <div class="seg-bar" style="width:100%;">
+      <button class="seg-btn active" id="popTabRun" style="flex:1;" onclick="setPopTab('run')">Jalankan</button>
+      <button class="seg-btn" id="popTabHitl" style="flex:1;" onclick="setPopTab('hitl')">Persetujuan <span id="popCoralDot" style="display:none;color:var(--coral);">●</span></button>
+    </div>
+    <div id="popBody"></div>
+  </div>
+
+  <!-- Modal (JSON / Session / Add Order) -->
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <h3 class="card-title" id="modalTitle">Detail</h3>
+        <button class="icon-btn-flat" onclick="closeModal()">✕</button>
       </div>
-      <div id="outboxList" class="outbox-grid">
-        <div class="muted">Belum ada item outbox. Setujui salah satu opsi HITL untuk menghasilkan SPK PDF, pesan WA, dan log webhook.</div>
-      </div>
-    </section>
-  </main>
+      <div id="modalBody"></div>
+    </div>
+  </div>
 
   <div id="toast"></div>
 
   <script>
-    const PRESET_DEFAULTS = {
+    const PRESETS = {
       RISK_AUDIT: {
         prompt: "Cek risiko antrean produksi hari ini dan identifikasi potensi keterlambatan SLA.",
         payload: { is_preset: true }
@@ -695,40 +1235,46 @@
       }
     };
 
-    const state = {
-      sessionId: localStorage.getItem("pace_wireframe_session") || ("wf-" + crypto.randomUUID().slice(0, 8)),
+    const appState = {
+      screen: "dashboard",
+      sessionId: localStorage.getItem("pace_wireframe_session") || ("SES-" + crypto.randomUUID().slice(0, 4).toUpperCase()),
       dashboard: null,
-      activeRun: null,        // { run_id, trigger_type, hitl, trace }
-      previewOption: null,    // RecoveryOption for timeline preview
-      parentRunId: null,
+      outbox: [],
+      trace: [],
+      showTraceJson: false,
+      activeRun: null,       // { run_id, trigger_type, status, engine, hitl }
+      selectedSimId: null,
+      timelineMode: "active", // 'active' | 'preview'
+      popTab: "run",
+      rejectChips: new Set(),
+      playgroundInfo: null,
     };
 
-    function saveSessionId(id) {
-      state.sessionId = id;
-      localStorage.setItem("pace_wireframe_session", id);
-      document.getElementById("sessionIdInput").value = id;
-    }
-
-    function fmtIdr(val) {
-      const n = Number(val || 0);
-      const sign = n < 0 ? "-" : "";
-      return sign + "Rp" + Math.abs(n).toLocaleString("id-ID");
-    }
-
-    function fmtClock(minute) {
-      const m = Number(minute || 0);
-      const total = 8 * 60 + m;
-      const hh = String(Math.floor(total / 60)).padStart(2, "0");
-      const mm = String(total % 60).padStart(2, "0");
-      return `${hh}:${mm}`;
-    }
-
-    function esc(text) {
-      return String(text ?? "")
+    function esc(v) {
+      return String(v ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
+    }
+
+    function fmtIdr(val) {
+      const n = Number(val || 0);
+      return (n < 0 ? "-" : "") + "Rp" + Math.abs(n).toLocaleString("id-ID");
+    }
+
+    function fmtClock(minute) {
+      const total = 8 * 60 + Number(minute || 0);
+      const hh = String(Math.floor(total / 60)).padStart(2, "0");
+      const mm = String(total % 60).padStart(2, "0");
+      return `${hh}.${mm}`;
+    }
+
+    function statusLabel(s) {
+      if (s === "ON_TRACK") return "Aman";
+      if (s === "AT_RISK") return "Berisiko";
+      if (s === "LATE") return "Terlambat";
+      return s || "-";
     }
 
     let toastTimer = null;
@@ -738,17 +1284,19 @@
       el.className = kind;
       el.style.display = "block";
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+      toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
     }
 
-    function headers(extra = {}) {
-      return { "X-Session-Id": state.sessionId, ...extra };
+    function setSessionId(id) {
+      appState.sessionId = id;
+      localStorage.setItem("pace_wireframe_session", id);
+      document.getElementById("sidebarSessionCode").textContent = id;
     }
 
     async function apiFetch(url, opts = {}) {
       const resp = await fetch(url, {
         ...opts,
-        headers: headers(opts.headers || {}),
+        headers: { "X-Session-Id": appState.sessionId, ...(opts.headers || {}) },
       });
       if (!resp.ok) {
         let detail = `HTTP ${resp.status}`;
@@ -763,393 +1311,625 @@
       return resp;
     }
 
-    async function loadMetaAndHealth() {
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+    }
+
+    function navigate(screen) {
+      appState.screen = screen;
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-" + screen).classList.add("active");
+      document.querySelectorAll(".nav-item[data-nav]").forEach(el => {
+        el.classList.toggle("active", el.dataset.nav === screen);
+      });
+
+      const meta = {
+        dashboard: ["PACE Operations Hub", "Pantau kapasitas 2 mesin dan eksekusi pemulihan SLA secara real-time."],
+        manajemen: ["Manajemen Operasional", "Atur status mesin, stok bahan utama, dan antrean pesanan harian."],
+        outbox: ["Kotak Keluar & Dokumen", "Unduh SPK Sub-Vendor PDF, salin draf pesan pembeli, dan pantau webhook."],
+      }[screen];
+      document.getElementById("topbarTitle").textContent = meta[0];
+      document.getElementById("topbarSub").textContent = meta[1];
+      document.getElementById("outboxReportBtn").style.display = screen === "outbox" ? "inline-flex" : "none";
+      document.getElementById("fabAiBtn").style.display = screen === "dashboard" ? "none" : "inline-flex";
+      if (screen === "dashboard") toggleAiPopover(false);
+    }
+
+    function focusSearch() {
+      const id = appState.screen === "dashboard" ? "dashOrderSearch" : appState.screen === "manajemen" ? "mgmtOrderSearch" : "webhookSearch";
+      const el = document.getElementById(id);
+      if (el) el.focus();
+    }
+
+    async function loadHealthAndInfo() {
       try {
         const [hResp, pResp] = await Promise.all([fetch("/health"), fetch("/_playground/info")]);
-        const health = await hResp.json();
-        const info = await pResp.json();
+        const h = await hResp.json();
+        const p = await pResp.json();
+        appState.playgroundInfo = p;
 
-        const hb = document.getElementById("healthBadge");
-        hb.textContent = `health: ${health.status} / ${health.database}`;
-        hb.className = "pill " + (health.status === "ok" ? "ok" : "bad");
+        const db = document.getElementById("dbBadge");
+        db.textContent = `db: ${p.db_mode}`;
+        db.className = "pill " + (p.db_mode === "supabase" ? "ok" : "dark");
 
-        const lb = document.getElementById("llmBadge");
-        lb.textContent = `llm: ${health.llm_mode}${health.active_model ? " (" + health.active_model + ")" : ""}`;
-        lb.className = "pill " + (health.llm_mode === "GEMINI" ? "ok" : health.llm_mode === "DEEPSEEK" ? "info" : "warn");
+        const lb = document.getElementById("llmTopBadge");
+        lb.textContent = `${h.llm_mode}${h.active_model ? " · " + h.active_model : ""}`;
+        lb.className = "pill " + (h.llm_mode === "GEMINI" ? "ok" : h.llm_mode === "DEEPSEEK" ? "warn" : "coral");
 
-        const db = document.getElementById("dbModeBadge");
-        db.textContent = `db: ${info.db_mode}`;
-        db.className = "pill " + (info.db_mode === "supabase" ? "ok" : "info");
-      } catch (e) {
-        const hb = document.getElementById("healthBadge");
-        hb.textContent = "health: ERROR";
-        hb.className = "pill bad";
+        document.getElementById("sidebarLlmMode").textContent = h.llm_mode;
+      } catch (_) {
+        document.getElementById("dbBadge").textContent = "db: error";
       }
     }
 
     async function loadDashboard() {
       try {
         const resp = await apiFetch("/api/workspace");
-        state.dashboard = await resp.json();
-        renderDashboard();
+        appState.dashboard = await resp.json();
+        renderAll();
       } catch (e) {
         toast("Gagal memuat workspace: " + e.message, "error");
       }
     }
 
-    function renderDashboard() {
-      const d = state.dashboard;
-      if (!d) return;
-
-      document.getElementById("kpiOnTrack").textContent = d.kpi.on_track_count;
-      document.getElementById("kpiTotalOrders").textContent = `dari ${d.kpi.total_orders} pesanan`;
-      document.getElementById("kpiRiskLate").textContent = d.kpi.at_risk_count + d.kpi.late_count;
-      document.getElementById("kpiRiskDetail").textContent = `at_risk: ${d.kpi.at_risk_count}, late: ${d.kpi.late_count}`;
-      document.getElementById("kpiMargin").textContent = fmtIdr(d.kpi.total_estimated_margin_idr);
-      document.getElementById("kpiLowStock").textContent = d.kpi.low_stock_materials_count;
-      document.getElementById("cooldownHint").textContent = `Cooldown per sesi: ${d.cooldown_seconds} dtk` + (d.retry_after_seconds > 0 ? ` (sisa ${d.retry_after_seconds} dtk)` : "");
-
-      renderTimeline();
-      renderMachineControls();
-      renderMaterials();
-      renderOrders();
+    async function loadOutbox() {
+      try {
+        const resp = await apiFetch("/outbox");
+        const data = await resp.json();
+        appState.outbox = data.items || [];
+        renderOutbox();
+      } catch (e) {
+        toast("Gagal memuat outbox: " + e.message, "error");
+      }
     }
 
-    function renderTimeline() {
-      const d = state.dashboard;
-      const horizon = d.horizon_minutes || 720;
-      const preview = state.previewOption;
+    function renderAll() {
+      renderDashboard();
+      renderManagement();
+      renderOutbox();
+      renderTrace();
+      renderHitl();
+      renderFloatingAi();
+    }
 
-      const banner = document.getElementById("previewBanner");
-      const clearBtn = document.getElementById("clearPreviewBtn");
-      if (preview) {
-        banner.style.display = "inline-flex";
-        banner.textContent = `PREVIEW OPSI ${preview.option_code} (${preview.strategy})`;
-        clearBtn.style.display = "inline-block";
-      } else {
-        banner.style.display = "none";
-        clearBtn.style.display = "none";
-      }
+    function renderDashboard() {
+      const d = appState.dashboard;
+      if (!d) return;
 
-      // Build slots list (either preview schedule or current dashboard orders)
-      const machineCodes = d.machines.map(m => m.code);
-      const allTracks = [...machineCodes];
-      const svCode = (d.sub_vendors[0] && d.sub_vendors[0].code) || "SV-01";
-      const hasSvSlot = preview
-        ? preview.proposed_schedule.some(s => s.machine_code === svCode)
-        : d.orders.some(o => o.machine_code === svCode);
-      if (hasSvSlot) allTracks.push(svCode);
+      const total = d.kpi.total_orders || 0;
+      const safe = d.kpi.on_track_count || 0;
+      const pct = total > 0 ? Math.round((safe / total) * 100) : 0;
+      document.getElementById("kpiSafeRatio").textContent = `${safe} / ${total}`;
+      document.getElementById("kpiSafePct").textContent = `+${pct}%`;
 
-      const html = allTracks.map(code => {
-        const machine = d.machines.find(m => m.code === code);
-        const isDown = machine && String(machine.status).toUpperCase() === "DOWN";
-        let downHtml = "";
-        if (isDown) {
-          const df = Math.max(0, machine.down_from ?? 0);
-          const du = Math.min(horizon, machine.down_until ?? horizon);
-          downHtml = `<div class="down-overlay" style="left:${(df/horizon)*100}%;width:${((du-df)/horizon)*100}%;"></div>`;
-        }
+      const riskTotal = (d.kpi.at_risk_count || 0) + (d.kpi.late_count || 0);
+      document.getElementById("kpiRiskTotal").textContent = `${riskTotal} Order`;
+      document.getElementById("kpiRiskBreakdown").textContent = `${d.kpi.late_count} Telat · ${d.kpi.at_risk_count} Berisiko`;
 
-        const slots = preview
-          ? preview.proposed_schedule
-              .filter(s => s.machine_code === code)
-              .map(s => ({
-                code: s.order_code,
-                start: s.start_minute,
-                end: s.end_minute,
-                cls: s.late ? "LATE" : "PREVIEW",
-                meta: `${fmtClock(s.start_minute)}-${fmtClock(s.end_minute)}${s.late ? " TELAT" : ""}`
-              }))
-          : d.orders
-              .filter(o => o.machine_code === code && o.scheduled_start != null && o.scheduled_end != null)
-              .map(o => ({
-                code: o.code + (o.is_locked ? " 🔒" : ""),
-                start: o.scheduled_start,
-                end: o.scheduled_end,
-                cls: o.status,
-                meta: `${fmtClock(o.scheduled_start)}-${fmtClock(o.scheduled_end)}`
-              }));
-
-        const slotsHtml = slots.map(s => {
-          const left = Math.max(0, (s.start / horizon) * 100);
-          const width = Math.max(3, ((s.end - s.start) / horizon) * 100);
-          return `<div class="slot ${s.cls}" style="left:${left}%;width:${width}%;" title="${esc(s.code)} ${esc(s.meta)}"><strong>${esc(s.code)}</strong><span>${esc(s.meta)}</span></div>`;
-        }).join("");
-
-        const tag = machine ? (isDown ? '<span class="pill bad">DOWN</span>' : '<span class="pill ok">ACTIVE</span>') : '<span class="pill info">VENDOR</span>';
-        return `<div class="track-row">
-          <div class="track-label"><strong>${machine ? "Mesin " + esc(code) : esc(code)}</strong>${tag}</div>
-          <div class="track-bar ${isDown ? "down" : ""}">${downHtml}${slotsHtml}</div>
+      const mats = d.materials || [];
+      const lowCount = d.kpi.low_stock_materials_count || 0;
+      document.getElementById("kpiMatCount").textContent = `${lowCount} / ${mats.length} Bahan`;
+      document.getElementById("kpiMaterialsList").innerHTML = mats.map(m => {
+        const denom = Math.max(m.stock_qty + (m.needed_qty || 0), m.min_stock_threshold * 2, 1);
+        const remPct = Math.max(0, Math.min(100, Math.round((m.stock_qty / denom) * 100)));
+        const badgeCls = m.status === "AVAILABLE" ? "ok" : m.status === "LOW_STOCK" ? "coral" : "bad";
+        const label = m.status === "AVAILABLE" ? "Aman" : m.status === "LOW_STOCK" ? "Menipis" : "Kurang";
+        return `<div class="sub-card" style="padding:9px 12px;">
+          <div class="row-between" style="font-size:12px;">
+            <span><strong>${esc(m.code)}</strong> <span class="muted">(${m.stock_qty} ${esc(m.unit || "")})</span></span>
+            <span class="pill ${badgeCls}" style="padding:2px 8px;font-size:11px;">${label}</span>
+          </div>
+          ${m.status !== "AVAILABLE" ? `<div class="progress-track"><div class="progress-fill" style="width:${remPct}%;"></div></div>` : ""}
         </div>`;
       }).join("");
 
-      document.getElementById("timelineTracks").innerHTML = html;
-      const sv = d.sub_vendors[0];
-      document.getElementById("subvendorSummary").textContent = sv
-        ? `Sub-vendor: ${sv.code} (${sv.name || "-"}) | ekstra ${fmtIdr(sv.extra_cost_per_order_idr)}/order | kapasitas ${sv.daily_capacity_minutes} mnt/hari | lead time ${sv.lead_time_minutes} mnt`
-        : "Tidak ada sub-vendor.";
+      document.getElementById("kpiMarginVal").textContent = fmtIdr(d.kpi.total_estimated_margin_idr);
+      document.getElementById("kpiMarginSub").textContent = total > 0
+        ? `${safe} dari ${total} pesanan berjalan aman hari ini`
+        : "Belum ada antrean pesanan";
+
+      document.getElementById("cooldownText").textContent = d.retry_after_seconds > 0
+        ? `Cooldown · Tunggu ${d.retry_after_seconds} dtk`
+        : `Siap · Jeda ${d.cooldown_seconds} dtk`;
+
+      // Sidebar footer summary
+      const downCount = (d.machines || []).filter(m => String(m.status).toUpperCase() === "DOWN").length;
+      document.getElementById("sidebarMachineStatus").textContent = downCount > 0
+        ? `${downCount} Mesin Rusak`
+        : `${(d.machines || []).length} Mesin Online`;
+
+      renderTimeline();
     }
 
-    function renderMachineControls() {
-      const d = state.dashboard;
-      document.getElementById("machineControls").innerHTML = d.machines.map(m => {
-        const isDown = String(m.status).toUpperCase() === "DOWN";
-        return `<button class="sm ${isDown ? "ok" : "danger"}" onclick="toggleMachine('${esc(m.code)}', '${isDown ? "ACTIVE" : "DOWN"}')">
-          Mesin ${esc(m.code)}: ${isDown ? "DOWN → Aktifkan" : "ACTIVE → Set DOWN (08-12)"}
-        </button>`;
+    function setTimelineMode(mode) {
+      if (mode === "preview" && !getSelectedOption()) {
+        toast("Jalankan agen dulu untuk melihat perbandingan Sebelum vs Sesudah.", "error");
+        return;
+      }
+      appState.timelineMode = mode;
+      document.getElementById("tabActiveSched").classList.toggle("active", mode === "active");
+      document.getElementById("tabCompareSched").classList.toggle("active", mode === "preview");
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const d = appState.dashboard;
+      if (!d) return;
+      const horizon = d.horizon_minutes || 720;
+      const q = (document.getElementById("dashOrderSearch").value || "").trim().toLowerCase();
+      const statusFilter = document.getElementById("dashStatusFilter").value;
+      const selectedOpt = appState.timelineMode === "preview" ? getSelectedOption() : null;
+
+      document.getElementById("tlMachinePills").innerHTML = (d.machines || []).map(m => {
+        const down = String(m.status).toUpperCase() === "DOWN";
+        return `<span class="pill ${down ? "bad" : "ok"}">Mesin ${esc(m.code)} (${down ? "Rusak" : "Aktif"})</span>`;
       }).join("");
-    }
 
-    function renderMaterials() {
-      const d = state.dashboard;
-      document.getElementById("materialsBody").innerHTML = d.materials.map(mat => {
-        const cls = mat.status === "AVAILABLE" ? "ok" : mat.status === "LOW_STOCK" ? "warn" : "bad";
-        return `<tr>
-          <td class="mono">${esc(mat.code)}</td>
-          <td>${esc(mat.name || mat.code)}</td>
-          <td class="mono">${mat.needed_qty} ${esc(mat.unit || "")}</td>
-          <td><input id="mat_${esc(mat.code)}" type="number" step="1" min="0" value="${mat.stock_qty}" style="width:74px;" /></td>
-          <td><span class="pill ${cls}">${esc(mat.status)}</span></td>
-          <td><button class="sm" onclick="saveMaterial('${esc(mat.code)}')">Simpan</button></td>
-        </tr>`;
+      const tracks = (d.machines || []).map(m => m.code);
+      const sv = (d.sub_vendors || [])[0];
+      if (sv && ((selectedOpt && selectedOpt.proposed_schedule.some(s => s.machine_code === sv.code))
+          || (d.orders || []).some(o => o.machine_code === sv.code))) {
+        tracks.push(sv.code);
+      }
+
+      document.getElementById("timelineTracks").innerHTML = tracks.map(code => {
+        const m = (d.machines || []).find(x => x.code === code);
+        const isDown = m && String(m.status).toUpperCase() === "DOWN";
+        let downOverlay = "";
+        if (isDown) {
+          const df = Math.max(0, m.down_from ?? 0);
+          const du = Math.min(horizon, m.down_until ?? horizon);
+          downOverlay = `<div class="tl-down-mask" style="left:${(df/horizon)*100}%;width:${((du-df)/horizon)*100}%;"></div>`;
+        }
+
+        let slots = [];
+        if (selectedOpt) {
+          slots = selectedOpt.proposed_schedule
+            .filter(s => s.machine_code === code)
+            .map(s => ({
+              code: s.order_code,
+              start: s.start_minute,
+              end: s.end_minute,
+              cls: s.late ? "LATE" : "PREVIEW",
+              locked: false,
+              showLock: false,
+            }));
+        } else {
+          slots = (d.orders || [])
+            .filter(o => o.machine_code === code && o.scheduled_start != null && o.scheduled_end != null)
+            .filter(o => (!q || o.code.toLowerCase().includes(q)) && (statusFilter === "ALL" || o.status === statusFilter))
+            .map(o => ({
+              code: o.code,
+              start: o.scheduled_start,
+              end: o.scheduled_end,
+              cls: o.status,
+              locked: Boolean(o.is_locked),
+              showLock: true,
+            }));
+        }
+
+        const slotsHtml = slots.map(s => {
+          const left = Math.max(0, (s.start / horizon) * 100);
+          const width = Math.max(5, ((s.end - s.start) / horizon) * 100);
+          return `<div class="tl-slot ${s.cls} tabular" style="left:${left}%;width:${width}%;" title="${esc(s.code)} ${fmtClock(s.start)}–${fmtClock(s.end)}">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(s.code)}</strong> · ${fmtClock(s.start)}</span>
+            ${s.showLock ? `<button class="tl-lock-btn" title="${s.locked ? "Buka kunci" : "Kunci order"}" onclick="toggleLock('${esc(s.code)}', ${!s.locked})">${s.locked ? "🔒" : "🔓"}</button>` : ""}
+          </div>`;
+        }).join("");
+
+        const label = m ? `Mesin ${esc(code)}` : `${esc(code)} (Vendor)`;
+        const sub = m ? esc(m.name || "") : "Sub-Vendor";
+        return `<div class="tl-row">
+          <div>
+            <div style="font-weight:600;font-size:12.5px;">${label}</div>
+            <div class="muted" style="font-size:11px;">${sub}</div>
+          </div>
+          <div class="tl-track ${isDown ? "down" : ""}">${downOverlay}${slotsHtml}</div>
+        </div>`;
       }).join("");
+
+      document.getElementById("subvendorLine").textContent = sv
+        ? `Sub-Vendor ${sv.code}: ${fmtIdr(sv.extra_cost_per_order_idr)}/order · kap. ${sv.daily_capacity_minutes} mnt`
+        : "Tidak ada sub-vendor";
     }
 
-    function renderOrders() {
-      const d = state.dashboard;
-      document.getElementById("ordersBody").innerHTML = d.orders.map(o => {
-        const cls = o.status === "ON_TRACK" ? "ok" : o.status === "AT_RISK" ? "warn" : "bad";
-        const sched = (o.scheduled_start != null && o.scheduled_end != null)
-          ? `${fmtClock(o.scheduled_start)}-${fmtClock(o.scheduled_end)}`
-          : "-";
+    function renderManagement() {
+      const d = appState.dashboard;
+      if (!d) return;
+
+      const downCount = (d.machines || []).filter(m => String(m.status).toUpperCase() === "DOWN").length;
+      const mPill = document.getElementById("mgmtMachinePill");
+      mPill.textContent = downCount > 0 ? `${downCount} Rusak` : "Semua Aktif";
+      mPill.className = "pill " + (downCount > 0 ? "bad" : "ok");
+
+      document.getElementById("mgmtMachines").innerHTML = (d.machines || []).map(m => {
+        const active = String(m.status).toUpperCase() !== "DOWN";
+        return `<div class="sub-card row-between">
+          <div>
+            <div style="font-weight:600;">${esc(m.name || "Mesin " + m.code)} <span class="mono muted">(${esc(m.code)})</span></div>
+            <span class="pill ${active ? "ok" : "bad"}" style="margin-top:4px;">${active ? "Aktif" : "Rusak (08.00–12.00)"}</span>
+          </div>
+          <label class="switch" title="Toggle status mesin">
+            <input type="checkbox" ${active ? "checked" : ""} onchange="toggleMachine('${esc(m.code)}', this.checked ? 'ACTIVE' : 'DOWN')" />
+            <span class="slider"></span>
+          </label>
+        </div>`;
+      }).join("");
+
+      const sv = (d.sub_vendors || [])[0];
+      document.getElementById("mgmtSubvendor").innerHTML = sv ? `
+        <div class="sub-card row-between">
+          <span class="secondary">Tarif Tambahan</span>
+          <strong class="tabular">${fmtIdr(sv.extra_cost_per_order_idr)} / pesanan</strong>
+        </div>
+        <div class="sub-card row-between">
+          <span class="secondary">Kapasitas Harian</span>
+          <strong class="tabular">${sv.daily_capacity_minutes} mnt · Lead ${sv.lead_time_minutes} mnt</strong>
+        </div>
+      ` : '<div class="muted">Tidak ada sub-vendor.</div>';
+
+      const lowCount = d.kpi.low_stock_materials_count || 0;
+      const matPill = document.getElementById("mgmtMatPill");
+      matPill.textContent = lowCount > 0 ? `${lowCount} Menipis` : "Semua Aman";
+      matPill.className = "pill " + (lowCount > 0 ? "coral" : "ok");
+
+      document.getElementById("mgmtMaterials").innerHTML = (d.materials || []).map(m => {
+        const badgeCls = m.status === "AVAILABLE" ? "ok" : m.status === "LOW_STOCK" ? "coral" : "bad";
+        return `<div class="sub-card row-between">
+          <div>
+            <div class="mono" style="font-weight:600;font-size:12px;">${esc(m.code)}</div>
+            <span class="pill ${badgeCls}" style="padding:2px 7px;font-size:10.5px;">${m.status === "AVAILABLE" ? "Aman" : m.status}</span>
+          </div>
+          <div class="stepper tabular">
+            <button onclick="adjustMaterial('${esc(m.code)}', ${Math.max(0, m.stock_qty - 2)})">−</button>
+            <span style="min-width:34px;text-align:center;font-weight:600;">${m.stock_qty}</span>
+            <button onclick="adjustMaterial('${esc(m.code)}', ${m.stock_qty + 2})">+</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      const q = (document.getElementById("mgmtOrderSearch").value || "").trim().toLowerCase();
+      const orders = (d.orders || []).filter(o => !q || o.code.toLowerCase().includes(q) || String(o.product_code || "").toLowerCase().includes(q));
+      document.getElementById("mgmtOrderCount").textContent = `${orders.length} Aktif`;
+      document.getElementById("mgmtOrdersBody").innerHTML = orders.map(o => {
+        const stCls = o.status === "ON_TRACK" ? "ok" : o.status === "AT_RISK" ? "warn" : "bad";
         return `<tr>
-          <td class="mono"><strong>${esc(o.code)}</strong>${o.is_locked ? " 🔒" : ""}${o.is_rush ? ' <span class="pill info">RUSH</span>' : ""}</td>
+          <td class="mono"><strong>${esc(o.code)}</strong>${o.is_locked ? " 🔒" : ""}</td>
+          <td>${esc(o.product_code || "KAOS_SABLON")} × ${o.qty} <span class="muted">(${esc(o.channel || "-")})</span></td>
           <td class="mono">${esc(o.machine_code || "-")}</td>
-          <td class="mono">${sched}</td>
-          <td class="mono">${fmtClock(o.sla_deadline_minute)}</td>
-          <td class="mono">${o.qty}</td>
-          <td><span class="pill ${cls}">${esc(o.status)}</span></td>
-          <td class="flex-row">
-            <button class="sm" onclick="toggleOrderLock('${esc(o.code)}', ${!o.is_locked})">${o.is_locked ? "Unlock" : "Lock"}</button>
-            <button class="sm danger" onclick="deleteOrder('${esc(o.code)}')">Hapus</button>
+          <td class="tabular">${o.duration_minutes} mnt</td>
+          <td class="tabular mono">${fmtClock(o.sla_deadline_minute)} WIB</td>
+          <td><span class="pill ${stCls}">${statusLabel(o.status)}</span></td>
+          <td style="text-align:right;">
+            <div class="row-gap" style="justify-content:flex-end;">
+              <button class="btn sm" onclick="toggleLock('${esc(o.code)}', ${!o.is_locked})">${o.is_locked ? "Buka" : "Kunci"}</button>
+              <button class="btn sm danger-outline" onclick="deleteOrder('${esc(o.code)}')">Hapus</button>
+            </div>
           </td>
         </tr>`;
       }).join("");
     }
 
-    async function patchWorkspace(payload, successMsg) {
+    function renderTrace() {
+      const statusEl = document.getElementById("traceStatusPill");
+      const engineEl = document.getElementById("traceEnginePill");
+      const bodyEl = document.getElementById("traceBody");
+
+      const st = appState.activeRun ? appState.activeRun.status : "IDLE";
+      statusEl.textContent = st;
+      statusEl.className = "pill " + (st === "AWAITING_APPROVAL" ? "warn" : st === "APPROVED" ? "ok" : st === "FAILED" ? "bad" : "");
+
+      const engine = appState.activeRun && appState.activeRun.engine;
+      if (engine) {
+        engineEl.style.display = "inline-flex";
+        engineEl.textContent = engine;
+        engineEl.className = "pill " + (engine.includes("gemini") ? "ok" : engine.includes("deepseek") ? "warn" : "coral");
+      } else {
+        engineEl.style.display = "none";
+      }
+
+      if (!appState.trace.length) {
+        bodyEl.innerHTML = '<div class="muted" style="font-size:12.5px;">Belum ada log langkah. Jalankan agen untuk melihat trace tool calling Fase 1.</div>';
+        return;
+      }
+
+      bodyEl.innerHTML = appState.trace.map(log => `
+        <div class="trace-step ${esc(log.status)}">
+          <div class="trace-dot"></div>
+          <div class="row-between">
+            <strong class="mono" style="font-size:12px;">${esc(log.tool_name)}</strong>
+            <span class="pill tabular" style="padding:2px 8px;font-size:11px;">${log.latency_ms} ms</span>
+          </div>
+          <div class="secondary" style="font-size:12px;margin-top:2px;">${esc(log.tool_result_summary)}</div>
+          ${log.fallback_reason ? `<div class="mono" style="font-size:11px;color:var(--coral);margin-top:2px;">fallback: ${esc(log.fallback_reason)}</div>` : ""}
+          ${appState.showTraceJson ? `<pre class="json-box">${esc(JSON.stringify({ args: log.tool_args, result: log.tool_result_raw }, null, 2))}</pre>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function toggleTraceJson() {
+      appState.showTraceJson = !appState.showTraceJson;
+      document.getElementById("toggleJsonBtn").textContent = appState.showTraceJson ? "Sembunyikan JSON" : "Lihat JSON";
+      renderTrace();
+    }
+
+    function getSelectedOption() {
+      if (!appState.activeRun || !appState.activeRun.hitl) return null;
+      const props = appState.activeRun.hitl.proposals || [];
+      return props.find(p => p.simulation_id === appState.selectedSimId) || props[0] || null;
+    }
+
+    function selectHitlOption(simId) {
+      appState.selectedSimId = simId;
+      renderHitl();
+      renderFloatingAi();
+      if (appState.timelineMode === "preview") renderTimeline();
+    }
+
+    function renderHitl() {
+      const metaEl = document.getElementById("hitlSimMeta");
+      const badgesEl = document.getElementById("hitlStatusBadges");
+      const contEl = document.getElementById("hitlContainer");
+      const hitl = appState.activeRun && appState.activeRun.hitl;
+
+      if (!hitl) {
+        metaEl.textContent = "Menunggu run Fase 1 selesai (jadwal resmi belum berubah)";
+        badgesEl.innerHTML = "";
+        contEl.innerHTML = '<div class="muted" style="font-size:12.5px;">Setelah agen selesai menjalankan Fase 1, 2–3 opsi kompromi berbasis <span class="mono">simulation_id</span> akan muncul di sini.</div>';
+        return;
+      }
+
+      const selected = getSelectedOption();
+      metaEl.textContent = `run_id: ${appState.activeRun.run_id.slice(0, 8)} · simulation_id: ${selected ? selected.simulation_id.slice(0, 12) : "-"}`;
+
+      const badges = [];
+      if (hitl.relaxation_note) badges.push(`<span class="pill coral">${esc(hitl.relaxation_note)}</span>`);
+      for (const c of (hitl.conflicts || [])) badges.push(`<span class="pill bad">${esc(c)}</span>`);
+      badgesEl.innerHTML = badges.join("");
+
+      const props = hitl.proposals || [];
+      const cardsHtml = props.length ? `<div class="hitl-grid">${props.map(opt => {
+        const isSel = selected && selected.simulation_id === opt.simulation_id;
+        const isRec = opt.option_code === hitl.recommendation;
+        return `<div class="opt-card ${isSel ? "selected" : ""}" onclick='selectHitlOption(${JSON.stringify(opt.simulation_id)})'>
+          <div class="row-between">
+            <strong style="font-size:13.5px;">OPT_${esc(opt.option_code)} · ${esc(opt.title)}</strong>
+            ${isRec ? '<span class="pill ok">Direkomendasikan</span>' : `<span class="pill mono">${esc(opt.strategy)}</span>`}
+          </div>
+          <div class="row-gap tabular">
+            <span class="pill ${opt.late_orders_count > 0 ? "bad" : "ok"}">Telat: ${opt.late_orders_count}</span>
+            <span class="pill ${opt.margin_delta_idr < 0 ? "warn" : "ok"}">${fmtIdr(opt.margin_delta_idr)}</span>
+          </div>
+          <div class="secondary" style="font-size:12px;">${esc(opt.rationale)}</div>
+          <div class="muted mono" style="font-size:11px;">Terdampak: ${esc((opt.affected_order_codes || []).join(", ") || "-")}</div>
+        </div>`;
+      }).join("")}</div>` : '<div class="pill bad">NO_FEASIBLE_PLAN — longgarkan batasan atau ubah state.</div>';
+
+      const draftVal = selected ? (selected.draft_customer_message || "") : "";
+      const chipsList = [
+        ["forbid_subvendor", "Tanpa Sub-Vendor"],
+        ["lock_ORD-01", "Kunci ORD-01"],
+        ["lock_ORD-02", "Kunci ORD-02"],
+        ["max_loss_40k", "Maks. Rugi Rp40rb"],
+      ];
+
+      contEl.innerHTML = `
+        ${cardsHtml}
+        <div style="margin-top:14px;">
+          <label class="muted" style="font-size:11.5px;display:block;margin-bottom:4px;">Draf Pesan Pembeli (WhatsApp / Marketplace)</label>
+          <textarea id="hitlDraftInput">${esc(draftVal)}</textarea>
+        </div>
+        <div class="row-between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          <div class="row-gap">
+            ${chipsList.map(([k, lbl]) => `<span class="chip ${appState.rejectChips.has(k) ? "active" : ""}" onclick="toggleRejectChip('${k}')">${lbl}</span>`).join("")}
+            <input id="rejectReasonInput" class="input" type="text" placeholder="Batasan tambahan..." style="width:190px;" />
+          </div>
+          <div class="row-gap">
+            <button class="btn danger-outline" onclick="rejectRun()">Tolak &amp; Hitung Ulang</button>
+            ${selected ? `<button class="btn dark" onclick='approveRun(${JSON.stringify(selected.simulation_id)})'>Setujui &amp; Terapkan</button>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFloatingAi() {
+      const hasPending = Boolean(appState.activeRun && appState.activeRun.hitl);
+      document.getElementById("notifDot").style.display = hasPending ? "block" : "none";
+      document.getElementById("fabPendingBadge").style.display = hasPending ? "inline-flex" : "none";
+      document.getElementById("popCoralDot").style.display = hasPending ? "inline" : "none";
+
+      const body = document.getElementById("popBody");
+      if (appState.popTab === "run") {
+        body.innerHTML = `
+          <div class="row-gap">
+            <button class="btn sm" onclick="applyPreset('RISK_AUDIT');toast('Preset Risiko diisi','ok')">Risiko</button>
+            <button class="btn sm" onclick="applyPreset('MACHINE_DOWN');toast('Preset Mesin Rusak diisi','ok')">Mesin Rusak</button>
+            <button class="btn sm" onclick="applyPreset('RUSH_ORDER');toast('Preset Order Kilat diisi','ok')">Order Kilat</button>
+          </div>
+          <textarea id="popPrompt" placeholder="Instruksi bebas...">${esc(document.getElementById("promptInput").value)}</textarea>
+          <button class="btn dark" style="width:100%;" onclick="runFromPopover()">Jalankan Agen</button>
+        `;
+      } else {
+        const hitl = appState.activeRun && appState.activeRun.hitl;
+        if (!hitl) {
+          body.innerHTML = '<div class="muted" style="font-size:12px;">Belum ada persetujuan menunggu. Jalankan agen dari tab <strong>Jalankan</strong>.</div>';
+          return;
+        }
+        const selected = getSelectedOption();
+        body.innerHTML = `
+          ${(hitl.proposals || []).map(opt => `
+            <div class="opt-card ${selected && selected.simulation_id === opt.simulation_id ? "selected" : ""}" style="padding:10px 12px;" onclick='selectHitlOption(${JSON.stringify(opt.simulation_id)})'>
+              <div class="row-between">
+                <strong style="font-size:12.5px;">OPT_${esc(opt.option_code)} · ${esc(opt.title)}</strong>
+                <span class="pill ${opt.margin_delta_idr < 0 ? "warn" : "ok"}">${fmtIdr(opt.margin_delta_idr)}</span>
+              </div>
+              <div class="muted" style="font-size:11.5px;">Telat: ${opt.late_orders_count} · ${esc(opt.strategy)}</div>
+            </div>
+          `).join("")}
+          <textarea id="popDraft" style="min-height:56px;">${esc(selected ? selected.draft_customer_message || "" : "")}</textarea>
+          <div class="row-gap">
+            <button class="btn dark sm" style="flex:1;" ${selected ? "" : "disabled"} onclick='approveRun(${JSON.stringify(selected ? selected.simulation_id : "")}, "popDraft")'>Setujui &amp; Terapkan</button>
+            <button class="btn danger-outline sm" style="flex:1;" onclick="rejectRun()">Tolak</button>
+          </div>
+        `;
+      }
+    }
+
+    function toggleAiPopover(force) {
+      const pop = document.getElementById("aiPopover");
+      const open = force !== undefined ? force : !pop.classList.contains("open");
+      if (open && appState.activeRun && appState.activeRun.hitl) appState.popTab = "hitl";
+      pop.classList.toggle("open", open);
+      document.getElementById("popTabRun").classList.toggle("active", appState.popTab === "run");
+      document.getElementById("popTabHitl").classList.toggle("active", appState.popTab === "hitl");
+      if (open) renderFloatingAi();
+    }
+
+    function setPopTab(tab) {
+      appState.popTab = tab;
+      document.getElementById("popTabRun").classList.toggle("active", tab === "run");
+      document.getElementById("popTabHitl").classList.toggle("active", tab === "hitl");
+      renderFloatingAi();
+    }
+
+    function runFromPopover() {
+      const val = document.getElementById("popPrompt").value;
+      document.getElementById("promptInput").value = val;
+      runAgent();
+    }
+
+    function renderOutbox() {
+      const items = appState.outbox || [];
+      const spks = items.filter(i => i.item_type === "SPK_SUBVENDOR");
+      const msgs = items.filter(i => i.item_type === "CUSTOMER_MESSAGE");
+      const hooks = items.filter(i => i.item_type === "MOCK_WEBHOOK");
+
+      document.getElementById("spkCountBadge").textContent = `${spks.length} Dokumen`;
+      document.getElementById("spkList").innerHTML = spks.length ? spks.map(s => `
+        <div class="sub-card row-between">
+          <div>
+            <div class="mono" style="font-weight:600;font-size:12.5px;">${esc(s.document_number || s.id.slice(0, 8))}</div>
+            <div class="muted" style="font-size:11.5px;">${esc(s.recipient_name || "Sub-Vendor")} · Order ${esc((s.payload_json && s.payload_json.order_code) || "-")}</div>
+          </div>
+          <div class="row-gap">
+            <button class="btn dark sm" onclick="downloadPdf('${esc(s.id)}', '${esc(s.document_number || s.id)}')">↓ PDF</button>
+            <button class="btn sm" onclick='showJsonModal("SPK JSON", ${JSON.stringify(s.payload_json || {})})'>JSON</button>
+          </div>
+        </div>
+      `).join("") : '<div class="muted" style="font-size:12.5px;">Belum ada SPK diterbitkan.</div>';
+
+      document.getElementById("customerMsgList").innerHTML = msgs.length ? msgs.map((m, idx) => `
+        <div class="sub-card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <strong style="font-size:12.5px;">${esc(m.recipient_name || "Pembeli")}</strong>
+            <div class="row-gap">
+              <span class="pill">${esc((m.payload_json && m.payload_json.template) || "Pesan")}</span>
+              <button class="btn sm" id="copyBtn_${idx}" onclick='copyMsg(${idx}, ${JSON.stringify(m.message_body || "")})'>Salin</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--ink-secondary);">${esc(m.message_body || "-")}</div>
+        </div>
+      `).join("") : '<div class="muted" style="font-size:12.5px;">Belum ada draf pesan pembeli.</div>';
+
+      const q = (document.getElementById("webhookSearch").value || "").trim().toLowerCase();
+      const wf = document.getElementById("webhookFilter").value;
+      const filteredHooks = hooks.filter(h => {
+        const matchQ = !q || String(h.mock_webhook_url || "").toLowerCase().includes(q) || JSON.stringify(h.payload_json || {}).toLowerCase().includes(q);
+        const isOk = String(h.delivery_status || "").includes("SENT");
+        const matchF = wf === "ALL" || (wf === "SENT" && isOk) || (wf === "FAILED" && !isOk);
+        return matchQ && matchF;
+      });
+
+      document.getElementById("webhookTableBody").innerHTML = filteredHooks.length ? filteredHooks.map(h => {
+        const isOk = String(h.delivery_status || "").includes("SENT");
+        const codes = ((h.payload_json && h.payload_json.order_codes) || []).join(", ") || "-";
+        return `<tr>
+          <td class="mono tabular">${esc(String(h.authorized_at || "").slice(11, 16) || "-")} WIB</td>
+          <td class="mono" style="font-size:11.5px;">${esc(h.mock_webhook_url || "-")}</td>
+          <td class="mono" style="font-size:11.5px;">${esc(codes)}</td>
+          <td class="mono tabular">HTTP ${esc(h.http_status_code ?? "-")}</td>
+          <td><span class="pill ${isOk ? "ok" : "bad"}">${esc(h.delivery_status)}</span></td>
+          <td style="text-align:right;">
+            <button class="btn sm" onclick='showJsonModal("Webhook Payload", ${JSON.stringify(h.payload_json || {})})'>Lihat JSON</button>
+          </td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="6" class="muted">Belum ada riwayat webhook.</td></tr>';
+    }
+
+    async function patchWorkspace(payload, msg) {
       try {
         const resp = await apiFetch("/api/workspace", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        state.dashboard = await resp.json();
-        renderDashboard();
-        toast(successMsg, "ok");
+        appState.dashboard = await resp.json();
+        renderAll();
+        toast(msg, "ok");
       } catch (e) {
-        toast("PATCH workspace gagal: " + e.message, "error");
+        toast("Update gagal: " + e.message, "error");
       }
     }
 
-    function toggleMachine(code, targetStatus) {
-      const patch = targetStatus === "DOWN"
+    function toggleMachine(code, status) {
+      const m = status === "DOWN"
         ? { code, status: "DOWN", down_from: 0, down_until: 240 }
         : { code, status: "ACTIVE", down_from: null, down_until: null };
-      patchWorkspace({ machines: [patch] }, `Mesin ${code} → ${targetStatus}`);
+      patchWorkspace({ machines: [m] }, `Mesin ${code} → ${status}`);
     }
 
-    function saveMaterial(code) {
-      const val = parseFloat(document.getElementById("mat_" + code).value);
-      if (Number.isNaN(val) || val < 0) return toast("Stok tidak valid", "error");
-      patchWorkspace({ materials: [{ code, stock_qty: val }] }, `Stok ${code} = ${val}`);
+    function adjustMaterial(code, nextQty) {
+      patchWorkspace({ materials: [{ code, stock_qty: nextQty }] }, `Stok ${code} = ${nextQty}`);
     }
 
-    function toggleOrderLock(code, lock) {
-      const payload = lock ? { lock_orders: [code] } : { unlock_orders: [code] };
-      patchWorkspace(payload, `${code} ${lock ? "dikunci" : "dibuka"}`);
+    function toggleLock(code, lock) {
+      patchWorkspace(lock ? { lock_orders: [code] } : { unlock_orders: [code] }, `${code} ${lock ? "dikunci" : "dibuka"}`);
     }
 
     function deleteOrder(code) {
-      patchWorkspace({ delete_order_codes: [code] }, `${code} dihapus`);
+      patchWorkspace({ delete_order_codes: [code] }, `Order ${code} dihapus`);
     }
 
-    function addOrder() {
-      const code = document.getElementById("newOrdCode").value.trim();
-      if (!code) return toast("Kode order wajib diisi", "error");
-      const machine = document.getElementById("newOrdMachine").value;
-      const qty = parseInt(document.getElementById("newOrdQty").value, 10) || 10;
-      const dur = parseInt(document.getElementById("newOrdDur").value, 10) || 60;
-      const sla = parseInt(document.getElementById("newOrdSla").value, 10) || 360;
-      const margin = parseInt(document.getElementById("newOrdMargin").value, 10) || 300000;
-      patchWorkspace({
-        orders: [{
-          code,
-          channel: "Wireframe",
-          product_code: "KAOS_SABLON",
-          qty,
-          machine_code: machine,
-          duration_minutes: dur,
-          sla_deadline_minute: sla,
-          value_idr: qty * 120000,
-          estimated_margin_idr: margin,
-          margin_floor_idr: Math.round(margin * 0.5),
-          scheduled_start: 480,
-          scheduled_end: Math.min(720, 480 + dur),
-        }]
-      }, `Order ${code} ditambahkan`);
-    }
-
-    function selectPreset(type) {
+    function applyPreset(type) {
       document.getElementById("triggerType").value = type;
-      document.getElementById("promptInput").value = PRESET_DEFAULTS[type].prompt;
-      toast(`Preset ${type} diisi. Atur toggle Langkah 0 bila ingin tanpa LLM.`, "ok");
+      document.getElementById("promptInput").value = PRESETS[type].prompt;
     }
 
-    function renderTrace(logs) {
-      document.getElementById("traceMeta").textContent = `${logs.length} langkah`;
-      if (!logs.length) {
-        document.getElementById("traceList").innerHTML = '<div class="muted">Menunggu langkah pertama...</div>';
-        return;
-      }
-      document.getElementById("traceList").innerHTML = logs.map(log => {
-        const badgeCls = log.status === "OK" ? "ok" : log.status === "FALLBACK" ? "warn" : "bad";
-        return `<div class="trace-item ${esc(log.status)}">
-          <div class="trace-head">
-            <span><strong>#${log.step_number} ${esc(log.tool_name)}</strong></span>
-            <span class="flex-row">
-              <span class="pill ${badgeCls}">${esc(log.status)}</span>
-              <span class="pill">${esc(log.engine || "-")}</span>
-              <span class="pill">${log.latency_ms} ms</span>
-            </span>
-          </div>
-          <div class="muted" style="margin-top:3px;">${esc(log.thought_summary)}</div>
-          <div style="margin-top:2px;">→ ${esc(log.tool_result_summary)}</div>
-          ${log.fallback_reason ? `<div class="mono" style="font-size:10.5px;color:var(--warn);margin-top:2px;">fallback: ${esc(log.fallback_reason)}</div>` : ""}
-          <details>
-            <summary class="mono muted" style="cursor:pointer;font-size:10.5px;margin-top:4px;">Lihat JSON Mentah</summary>
-            <pre>${esc(JSON.stringify({ args: log.tool_args, result: log.tool_result_raw }, null, 2))}</pre>
-          </details>
-        </div>`;
-      }).join("");
-    }
-
-    function renderHitl(hitl, runId) {
-      const meta = document.getElementById("hitlRunMeta");
-      const notices = document.getElementById("hitlNotices");
-      const optionsEl = document.getElementById("hitlOptions");
-      const rejectPanel = document.getElementById("rejectPanel");
-
-      if (!hitl) {
-        meta.textContent = "Tidak ada run menunggu persetujuan";
-        notices.innerHTML = "";
-        optionsEl.innerHTML = '<div class="muted">Jalankan agen untuk melihat kartu kompromi berbasis <span class="mono">simulation_id</span>.</div>';
-        rejectPanel.style.display = "none";
-        return;
-      }
-
-      meta.textContent = `run_id=${runId.slice(0, 8)}... | status=${hitl.status} | rec=${hitl.recommendation || "-"}`;
-      const chips = [];
-      if (hitl.relaxation_note) {
-        chips.push(`<span class="pill warn">${esc(hitl.relaxation_note)}</span>`);
-      }
-      for (const c of (hitl.conflicts || [])) {
-        chips.push(`<span class="pill bad">conflict: ${esc(c)}</span>`);
-      }
-      notices.innerHTML = chips.join("");
-
-      const proposals = hitl.proposals || [];
-      if (!proposals.length) {
-        optionsEl.innerHTML = '<div class="pill bad">NO_FEASIBLE_PLAN — tidak ada opsi valid. Longgarkan batasan atau ubah state.</div>';
-        rejectPanel.style.display = "block";
-        return;
-      }
-
-      optionsEl.innerHTML = proposals.map(opt => {
-        const isRec = opt.option_code === hitl.recommendation;
-        const isPrev = state.previewOption && state.previewOption.simulation_id === opt.simulation_id;
-        return `<div class="option-card ${isRec ? "recommended" : ""} ${isPrev ? "previewing" : ""}">
-          <div class="flex-row" style="justify-content:space-between;">
-            <strong>[${esc(opt.option_code)}] ${esc(opt.title)}</strong>
-            <span class="flex-row">
-              ${isRec ? '<span class="pill ok">REKOMENDASI</span>' : ""}
-              <span class="pill mono">${esc(opt.strategy)}</span>
-            </span>
-          </div>
-          <div class="flex-row">
-            <span class="pill ${opt.late_orders_count > 0 ? "bad" : "ok"}">Telat: ${opt.late_orders_count}</span>
-            <span class="pill ${opt.margin_delta_idr < 0 ? "warn" : "ok"}">Margin: ${fmtIdr(opt.margin_delta_idr)}</span>
-            <span class="pill mono" title="${esc(opt.simulation_id)}">sim: ${esc(String(opt.simulation_id).slice(0, 8))}</span>
-          </div>
-          <div class="muted"><strong>Terdampak:</strong> <span class="mono">${esc((opt.affected_order_codes || []).join(", ") || "-")}</span></div>
-          <div>${esc(opt.rationale)}</div>
-          <div class="field">
-            <label>Draf Pesan Pembeli (opsional edit sebelum setujui)</label>
-            <textarea id="draft_${esc(opt.simulation_id)}" style="min-height:52px;">${esc(opt.draft_customer_message || "")}</textarea>
-          </div>
-          <div class="flex-row" style="justify-content:space-between;margin-top:auto;">
-            <button class="sm" onclick='previewOpt(${JSON.stringify(opt.simulation_id)})'>${isPrev ? "Sedang Preview" : "Preview di Timeline"}</button>
-            <button class="ok sm" onclick='approveOption(${JSON.stringify(runId)}, ${JSON.stringify(opt.simulation_id)})'>Setujui &amp; Terapkan</button>
-          </div>
-        </div>`;
-      }).join("");
-      rejectPanel.style.display = "block";
-    }
-
-    function previewOpt(simId) {
-      if (!state.activeRun || !state.activeRun.hitl) return;
-      const opt = (state.activeRun.hitl.proposals || []).find(p => p.simulation_id === simId);
-      state.previewOption = opt || null;
-      renderTimeline();
-      renderHitl(state.activeRun.hitl, state.activeRun.run_id);
-    }
-
-    function clearPreview() {
-      state.previewOption = null;
-      renderTimeline();
-      if (state.activeRun && state.activeRun.hitl) {
-        renderHitl(state.activeRun.hitl, state.activeRun.run_id);
-      }
-    }
-
-    function toggleChip(el) {
-      el.classList.toggle("active");
+    function toggleRejectChip(key) {
+      if (appState.rejectChips.has(key)) appState.rejectChips.delete(key);
+      else appState.rejectChips.add(key);
+      renderHitl();
     }
 
     async function runAgent(opts = {}) {
-      const btn = document.getElementById("runAgentBtn");
-      const statusBadge = document.getElementById("runStatusBadge");
+      const btn = document.getElementById("runBtn");
       const triggerType = opts.triggerType || document.getElementById("triggerType").value;
       const isPreset = opts.isPreset !== undefined ? opts.isPreset : document.getElementById("isPresetMode").checked;
       const promptText = opts.prompt !== undefined ? opts.prompt : document.getElementById("promptInput").value.trim();
       const webhookUrl = document.getElementById("webhookInput").value.trim() || null;
 
-      const triggerPayload = opts.triggerPayload || (isPreset ? { ...(PRESET_DEFAULTS[triggerType]?.payload || { is_preset: true }) } : {});
+      const triggerPayload = opts.triggerPayload || (isPreset ? { ...(PRESETS[triggerType]?.payload || { is_preset: true }) } : {});
       if (!isPreset && triggerPayload.is_preset) delete triggerPayload.is_preset;
 
-      const body = {
-        trigger_type: triggerType,
-        trigger_payload: triggerPayload,
-        natural_language_prompt: isPreset ? "" : promptText,
-        webhook_url: webhookUrl,
-        admin_constraints: opts.adminConstraints || null,
-        parent_run_id: opts.parentRunId || null,
-      };
-
       btn.disabled = true;
-      state.previewOption = null;
-      const traceLogs = [];
-      let currentRunId = null;
-      statusBadge.textContent = "status: RUNNING";
-      statusBadge.className = "pill info";
-      renderTrace(traceLogs);
-      renderHitl(null, null);
+      appState.trace = [];
+      appState.timelineMode = "active";
+      appState.activeRun = { run_id: "", trigger_type: triggerType, status: "RUNNING", engine: null, hitl: null };
+      renderTrace();
+      renderHitl();
 
       try {
         const resp = await apiFetch("/runs/start", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
-          body: JSON.stringify(body),
+          body: JSON.stringify({
+            trigger_type: triggerType,
+            trigger_payload: triggerPayload,
+            natural_language_prompt: isPreset ? "" : promptText,
+            webhook_url: webhookUrl,
+            admin_constraints: opts.adminConstraints || null,
+            parent_run_id: opts.parentRunId || null,
+          }),
         });
 
         const reader = resp.body.getReader();
@@ -1174,37 +1954,42 @@
             const data = JSON.parse(dataLines.join("\n"));
 
             if (evName === "run_started") {
-              currentRunId = data.run_id;
-              state.activeRun = { run_id: currentRunId, trigger_type: triggerType, trace: traceLogs, hitl: null };
+              appState.activeRun.run_id = data.run_id;
             } else if (evName === "step_log") {
-              traceLogs.push(data);
-              renderTrace(traceLogs);
+              appState.trace.push(data);
+              appState.activeRun.engine = data.engine || appState.activeRun.engine;
+              renderTrace();
             } else if (evName === "hitl_ready") {
-              currentRunId = data.run_id;
-              state.activeRun = { run_id: currentRunId, trigger_type: triggerType, trace: traceLogs, hitl: data };
-              statusBadge.textContent = "status: AWAITING_APPROVAL";
-              statusBadge.className = "pill warn";
-              renderHitl(data, currentRunId);
-              toast("Fase 1 selesai — menunggu keputusan HITL (jadwal resmi belum diubah).", "ok");
+              appState.activeRun.run_id = data.run_id;
+              appState.activeRun.status = "AWAITING_APPROVAL";
+              appState.activeRun.hitl = data;
+              const rec = (data.proposals || []).find(p => p.option_code === data.recommendation) || (data.proposals || [])[0];
+              appState.selectedSimId = rec ? rec.simulation_id : null;
+              renderTrace();
+              renderHitl();
+              renderFloatingAi();
+              toast("Fase 1 selesai — menunggu persetujuan HITL.", "ok");
             } else if (evName === "error") {
-              statusBadge.textContent = "status: FAILED";
-              statusBadge.className = "pill bad";
-              toast("Run gagal: " + (data.error_message || "error"), "error");
+              appState.activeRun.status = "FAILED";
+              renderTrace();
+              toast("Agen gagal: " + (data.error_message || "error"), "error");
             }
           }
         }
         await loadDashboard();
       } catch (e) {
-        statusBadge.textContent = e.status === 429 ? "status: COOLDOWN (429)" : "status: ERROR";
-        statusBadge.className = "pill " + (e.status === 429 ? "warn" : "bad");
+        if (appState.activeRun) appState.activeRun.status = e.status === 429 ? "COOLDOWN" : "ERROR";
+        renderTrace();
         toast(e.message, "error");
       } finally {
         btn.disabled = false;
       }
     }
 
-    async function approveOption(runId, simId) {
-      const draftEl = document.getElementById("draft_" + simId);
+    async function approveRun(simId, draftElId = "hitlDraftInput") {
+      if (!appState.activeRun || !simId) return;
+      const runId = appState.activeRun.run_id;
+      const draftEl = document.getElementById(draftElId);
       const editedMsg = draftEl ? draftEl.value : null;
       const webhookUrl = document.getElementById("webhookInput").value.trim() || null;
 
@@ -1220,35 +2005,33 @@
           }),
         });
         const data = await resp.json();
-        state.previewOption = null;
-        state.activeRun = null;
-        document.getElementById("runStatusBadge").textContent = "status: APPROVED";
-        document.getElementById("runStatusBadge").className = "pill ok";
-        renderHitl(null, null);
+        appState.activeRun = { ...appState.activeRun, status: "APPROVED", hitl: null };
+        appState.selectedSimId = null;
+        appState.timelineMode = "active";
+        appState.rejectChips.clear();
+        toggleAiPopover(false);
         await Promise.all([loadDashboard(), loadOutbox()]);
-        toast(`Disetujui! ${data.updated_orders.length} order diperbarui, ${data.outbox_items.length} item outbox dibuat.`, "ok");
+        toast(`Disetujui! ${data.updated_orders.length} order diperbarui, ${data.outbox_items.length} item outbox terbit.`, "ok");
       } catch (e) {
         toast("Approve gagal: " + e.message, "error");
       }
     }
 
-    async function rejectAndRerun() {
-      if (!state.activeRun) return;
-      const runId = state.activeRun.run_id;
-      const prevTrigger = state.activeRun.trigger_type;
-      const feedback = document.getElementById("rejectFeedback").value.trim() || "Penyesuaian batasan admin";
-      const activeChips = [...document.querySelectorAll("#rejectChips .chip.active")].map(el => el.dataset.chip);
+    async function rejectRun() {
+      if (!appState.activeRun) return;
+      const runId = appState.activeRun.run_id;
+      const prevTrigger = appState.activeRun.trigger_type;
+      const reasonEl = document.getElementById("rejectReasonInput");
+      const feedback = (reasonEl && reasonEl.value.trim()) || "Penyesuaian batasan admin";
 
       const newConstraints = {};
       const locked = [];
-      if (activeChips.includes("forbid_subvendor")) newConstraints.forbid_subvendor = true;
-      if (activeChips.includes("lock_ORD-01")) locked.push("ORD-01");
-      if (activeChips.includes("lock_ORD-02")) locked.push("ORD-02");
+      if (appState.rejectChips.has("forbid_subvendor")) newConstraints.forbid_subvendor = true;
+      if (appState.rejectChips.has("lock_ORD-01")) locked.push("ORD-01");
+      if (appState.rejectChips.has("lock_ORD-02")) locked.push("ORD-02");
       if (locked.length) newConstraints.locked_order_codes = locked;
-      if (activeChips.includes("max_loss_40k")) newConstraints.max_margin_loss_idr = 40000;
+      if (appState.rejectChips.has("max_loss_40k")) newConstraints.max_margin_loss_idr = 40000;
 
-      const btn = document.getElementById("rejectBtn");
-      btn.disabled = true;
       try {
         const resp = await apiFetch(`/runs/${encodeURIComponent(runId)}/reject`, {
           method: "POST",
@@ -1260,55 +2043,17 @@
           }),
         });
         const rej = await resp.json();
-        toast("Run ditolak. Menjalankan simulasi ulang dengan batasan terkunci...", "ok");
         const hint = rej.next_run_hint || {};
+        toast("Ditolak. Menghitung ulang opsi baru...", "ok");
         await runAgent({
           triggerType: prevTrigger,
           isPreset: false,
-          prompt: (document.getElementById("promptInput").value.trim() || PRESET_DEFAULTS[prevTrigger]?.prompt || "") + " — " + feedback,
+          prompt: (document.getElementById("promptInput").value.trim() || PRESETS[prevTrigger]?.prompt || "") + " — " + feedback,
           adminConstraints: hint.admin_constraints || newConstraints,
           parentRunId: hint.parent_run_id || runId,
         });
       } catch (e) {
         toast("Reject gagal: " + e.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function loadOutbox() {
-      try {
-        const resp = await apiFetch("/outbox");
-        const data = await resp.json();
-        const items = data.items || [];
-        if (!items.length) {
-          document.getElementById("outboxList").innerHTML = '<div class="muted">Belum ada item outbox untuk sesi ini.</div>';
-          return;
-        }
-        document.getElementById("outboxList").innerHTML = items.map(item => {
-          const pdfBtn = item.item_type === "SPK_SUBVENDOR"
-            ? `<button class="primary sm" onclick="downloadPdf('${esc(item.id)}', '${esc(item.document_number || item.id)}')">Unduh PDF SPK</button>`
-            : "";
-          const copyBtn = item.message_body
-            ? `<button class="sm" onclick='copyText(${JSON.stringify(item.message_body)})'>Salin Pesan</button>`
-            : "";
-          return `<div class="outbox-card">
-            <div class="flex-row" style="justify-content:space-between;">
-              <strong>${esc(item.item_type)}</strong>
-              <span class="pill ok">${esc(item.delivery_status)}</span>
-            </div>
-            <div class="mono muted" style="font-size:10.5px;">doc: ${esc(item.document_number || "-")} | to: ${esc(item.recipient_name || "-")}</div>
-            ${item.message_body ? `<div style="background:#fff;border:1px solid var(--line);padding:6px;border-radius:3px;font-size:11.5px;">${esc(item.message_body)}</div>` : ""}
-            ${item.mock_webhook_url ? `<div class="mono muted" style="font-size:10.5px;">webhook: ${esc(item.mock_webhook_url)} (HTTP ${esc(item.http_status_code ?? "-")})</div>` : ""}
-            <div class="flex-row">${pdfBtn}${copyBtn}</div>
-            <details>
-              <summary class="mono muted" style="cursor:pointer;font-size:10.5px;">Payload JSON</summary>
-              <pre>${esc(JSON.stringify(item.payload_json || {}, null, 2))}</pre>
-            </details>
-          </div>`;
-        }).join("");
-      } catch (e) {
-        toast("Gagal memuat outbox: " + e.message, "error");
       }
     }
 
@@ -1326,58 +2071,130 @@
         URL.revokeObjectURL(url);
         toast("PDF SPK diunduh!", "ok");
       } catch (e) {
-        toast("Gagal mengunduh PDF: " + e.message, "error");
+        toast("Gagal unduh PDF: " + e.message, "error");
       }
     }
 
-    function copyText(text) {
-      navigator.clipboard.writeText(text).then(
-        () => toast("Pesan disalin ke clipboard!", "ok"),
-        () => toast("Gagal menyalin pesan", "error")
-      );
-    }
-
-    async function applySessionId() {
-      const val = document.getElementById("sessionIdInput").value.trim();
-      if (!val) return toast("Session ID tidak boleh kosong", "error");
-      saveSessionId(val);
-      state.activeRun = null;
-      state.previewOption = null;
-      renderTrace([]);
-      renderHitl(null, null);
-      await Promise.all([loadDashboard(), loadOutbox()]);
-      toast(`Beralih ke sesi ${val}`, "ok");
-    }
-
-    async function newSession() {
-      saveSessionId("wf-" + crypto.randomUUID().slice(0, 8));
-      state.activeRun = null;
-      state.previewOption = null;
-      renderTrace([]);
-      renderHitl(null, null);
-      await Promise.all([loadDashboard(), loadOutbox()]);
-      toast(`Sesi baru dibuat: ${state.sessionId}`, "ok");
+    function copyMsg(idx, text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("copyBtn_" + idx);
+        if (btn) {
+          btn.textContent = "✓ Tersalin!";
+          setTimeout(() => { btn.textContent = "Salin"; }, 1800);
+        }
+        toast("Pesan disalin!", "ok");
+      });
     }
 
     async function resetDemo() {
       try {
         const resp = await apiFetch("/api/workspace/reset", { method: "POST" });
-        state.dashboard = await resp.json();
-        state.activeRun = null;
-        state.previewOption = null;
-        renderDashboard();
-        renderTrace([]);
-        renderHitl(null, null);
+        appState.dashboard = await resp.json();
+        appState.activeRun = null;
+        appState.trace = [];
+        appState.selectedSimId = null;
+        appState.timelineMode = "active";
+        appState.rejectChips.clear();
         await loadOutbox();
-        toast("Demo direset ke kondisi awal (6 pesanan bersih).", "ok");
+        renderAll();
+        toast("Demo direset ke kondisi awal.", "ok");
       } catch (e) {
         toast("Reset gagal: " + e.message, "error");
       }
     }
 
+    function openModal(title, html) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function showJsonModal(title, obj) {
+      openModal(title, `<pre class="json-box" style="max-height:55vh;">${esc(JSON.stringify(obj, null, 2))}</pre>`);
+    }
+
+    function openSessionModal() {
+      openModal("Kelola Sesi Demo (Multi-Sesi)", `
+        <p class="secondary" style="margin-top:0;">Setiap <span class="mono">X-Session-Id</span> memiliki workspace, jadwal, dan outbox terisolasi.</p>
+        <div class="row-gap">
+          <input id="modalSessionInput" class="input mono" style="flex:1;" value="${esc(appState.sessionId)}" />
+          <button class="btn dark sm" onclick="switchSessionFromModal()">Pakai Sesi Ini</button>
+          <button class="btn sm" onclick="newSessionFromModal()">Sesi Baru</button>
+        </div>
+      `);
+    }
+
+    async function switchSessionFromModal() {
+      const val = document.getElementById("modalSessionInput").value.trim();
+      if (!val) return;
+      setSessionId(val);
+      appState.activeRun = null;
+      appState.trace = [];
+      closeModal();
+      await Promise.all([loadDashboard(), loadOutbox()]);
+      toast(`Beralih ke sesi ${val}`, "ok");
+    }
+
+    async function newSessionFromModal() {
+      const nextId = "SES-" + crypto.randomUUID().slice(0, 4).toUpperCase();
+      setSessionId(nextId);
+      appState.activeRun = null;
+      appState.trace = [];
+      closeModal();
+      await Promise.all([loadDashboard(), loadOutbox()]);
+      toast(`Sesi baru: ${nextId}`, "ok");
+    }
+
+    function openAddOrderModal() {
+      openModal("Tambah Pesanan Baru", `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div><label class="muted" style="font-size:11px;">Kode Order</label><input id="mOrdCode" class="input" style="width:100%;" value="ORD-07" /></div>
+          <div><label class="muted" style="font-size:11px;">Mesin</label><select id="mOrdMachine" style="width:100%;"><option value="A">Mesin A</option><option value="B">Mesin B</option></select></div>
+          <div><label class="muted" style="font-size:11px;">Qty</label><input id="mOrdQty" class="input" type="number" style="width:100%;" value="10" min="1" /></div>
+          <div><label class="muted" style="font-size:11px;">Durasi (mnt)</label><input id="mOrdDur" class="input" type="number" style="width:100%;" value="60" min="1" /></div>
+          <div><label class="muted" style="font-size:11px;">Tenggat SLA (mnt dari 08.00)</label><input id="mOrdSla" class="input" type="number" style="width:100%;" value="360" min="0" max="720" /></div>
+          <div><label class="muted" style="font-size:11px;">Estimasi Margin (Rp)</label><input id="mOrdMargin" class="input" type="number" style="width:100%;" value="300000" min="0" /></div>
+        </div>
+        <div class="row-gap" style="justify-content:flex-end;margin-top:14px;">
+          <button class="btn sm" onclick="closeModal()">Batal</button>
+          <button class="btn dark sm" onclick="submitNewOrder()">Simpan Pesanan</button>
+        </div>
+      `);
+    }
+
+    async function submitNewOrder() {
+      const code = document.getElementById("mOrdCode").value.trim();
+      if (!code) return toast("Kode order wajib diisi", "error");
+      const qty = parseInt(document.getElementById("mOrdQty").value, 10) || 10;
+      const dur = parseInt(document.getElementById("mOrdDur").value, 10) || 60;
+      const sla = parseInt(document.getElementById("mOrdSla").value, 10) || 360;
+      const margin = parseInt(document.getElementById("mOrdMargin").value, 10) || 300000;
+      const machine = document.getElementById("mOrdMachine").value;
+      closeModal();
+      await patchWorkspace({
+        orders: [{
+          code,
+          channel: "Demo",
+          product_code: "KAOS_SABLON",
+          qty,
+          machine_code: machine,
+          duration_minutes: dur,
+          sla_deadline_minute: sla,
+          value_idr: qty * 120000,
+          estimated_margin_idr: margin,
+          margin_floor_idr: Math.round(margin * 0.5),
+          scheduled_start: 480,
+          scheduled_end: Math.min(720, 480 + dur),
+        }]
+      }, `Order ${code} ditambahkan`);
+    }
+
     // Boot
-    saveSessionId(state.sessionId);
-    loadMetaAndHealth();
+    setSessionId(appState.sessionId);
+    loadHealthAndInfo();
     loadDashboard();
     loadOutbox();
   </script>
