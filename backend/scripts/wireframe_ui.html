@@ -480,9 +480,14 @@
       align-items: center;
       margin-bottom: 10px;
     }
+    .tl-scroll {
+      max-height: 248px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
     .tl-track {
       position: relative;
-      height: 52px;
+      height: 46px;
       background:
         repeating-linear-gradient(
           to right,
@@ -616,18 +621,22 @@
     .chip.active { background: var(--ink-cta); color: #fff; border-color: var(--ink-cta); }
 
     /* Dark-Header Data Table (Stitch Signature) */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow: auto;
+      max-height: 420px;
+    }
     table.pace-table {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
       font-size: 13px;
     }
-    table.pace-table thead tr {
+    table.pace-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       background: var(--ink-table);
       color: #FFFFFF;
-    }
-    table.pace-table thead th {
       padding: 11px 14px;
       text-align: left;
       font-size: 11.5px;
@@ -942,7 +951,7 @@
                 <div class="tl-axis">
                   <span>08.00</span><span>10.00</span><span>12.00</span><span>14.00</span><span>16.00</span><span>18.00</span><span>20.00</span>
                 </div>
-                <div id="timelineTracks"></div>
+                <div id="timelineTracks" class="tl-scroll"></div>
 
                 <div class="row-between" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;">
                   <div class="row-gap">
@@ -1049,7 +1058,7 @@
                 <h3 class="card-title">Kontrol Mesin</h3>
                 <span class="pill" id="mgmtMachinePill">-</span>
               </div>
-              <div id="mgmtMachines" style="display:flex;flex-direction:column;gap:12px;"></div>
+              <div id="mgmtMachines" style="display:flex;flex-direction:column;gap:10px;max-height:220px;overflow-y:auto;padding-right:4px;"></div>
             </div>
 
             <div class="card">
@@ -1511,8 +1520,8 @@
         const slotsHtml = slots.map(s => {
           const left = Math.max(0, (s.start / horizon) * 100);
           const width = Math.max(5, ((s.end - s.start) / horizon) * 100);
-          return `<div class="tl-slot ${s.cls} tabular" style="left:${left}%;width:${width}%;" title="${esc(s.code)} ${fmtClock(s.start)}–${fmtClock(s.end)}">
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(s.code)}</strong> · ${fmtClock(s.start)}</span>
+          return `<div class="tl-slot ${s.cls} tabular" style="left:${left}%;width:${width}%;" title="${esc(s.code)} · ${fmtClock(s.start)}–${fmtClock(s.end)}">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(s.code)}</strong></span>
             ${s.showLock ? `<button class="tl-lock-btn" title="${s.locked ? "Buka kunci" : "Kunci order"}" onclick="toggleLock('${esc(s.code)}', ${!s.locked})">${s.locked ? "🔒" : "🔓"}</button>` : ""}
           </div>`;
         }).join("");
