@@ -53,7 +53,7 @@ GEMINI_RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "incident_type": {"type": "string", "enum": ["RISK_AUDIT", "MACHINE_DOWN", "RUSH_ORDER"]},
-        "affected_machine": {"type": "string", "enum": ["A", "B"]},
+        "affected_machine": {"type": "string", "enum": ["A", "B"], "nullable": True},
         "downtime_minutes": {"type": "integer"},
         "rush_order": {
             "type": "object",
@@ -73,8 +73,8 @@ GEMINI_RESPONSE_SCHEMA: dict[str, Any] = {
         },
         "locked_orders": {"type": "array", "items": {"type": "string"}},
         "forbid_subvendor": {"type": "boolean"},
-        "max_margin_loss_idr": {"type": "integer"},
-        "subvendor_code": {"type": "string"},
+        "max_margin_loss_idr": {"type": "integer", "nullable": True},
+        "subvendor_code": {"type": "string", "nullable": True},
         "raw_instruction": {"type": "string"},
     },
     "required": ["incident_type", "downtime_minutes", "forbid_subvendor", "locked_orders"],
@@ -202,6 +202,11 @@ def _strip_code_fences(content: str) -> str:
         cleaned = cleaned[len("```"):].strip()
     if cleaned.endswith("```"):
         cleaned = cleaned[:-3].strip()
+    if not cleaned.startswith("{"):
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end > start:
+            cleaned = cleaned[start : end + 1].strip()
     return cleaned
 
 
@@ -325,6 +330,14 @@ def _merge_base_with_extracted(
     merged["incident_type"] = extracted["incident_type"]
     if natural_language_prompt:
         merged["raw_instruction"] = natural_language_prompt
+    # Cegah LLM mengisi max_margin_loss_idr=0 saat user tidak menyebut batas rugi apa pun.
+    if (
+        merged.get("max_margin_loss_idr") in {0, "0"}
+        and not (base_payload and base_payload.get("max_margin_loss_idr") == 0)
+    ):
+        lower_prompt = (natural_language_prompt or "").lower()
+        if not any(kw in lower_prompt for kw in ("rugi", "loss", "rp", "budget", "maks", "biaya", "margin")):
+            merged["max_margin_loss_idr"] = None
     if base_payload:
         if base_payload.get("forbid_subvendor") is True:
             merged["forbid_subvendor"] = True
@@ -407,6 +420,10 @@ class LLMAdapter:
         if base_payload:
             parts.append(f"konteks_parameter: {json.dumps(base_payload, ensure_ascii=False)}")
         parts.append(f"instruksi_admin: {natural_language_prompt}")
+        parts.append(
+            "Balas HANYA dengan 1 objek JSON valid (diawali { dan diakhiri }) "
+            "sesuai skema PolicyConstraints, tanpa teks penjelasan atau markdown."
+        )
         return "\n".join(parts)
 
     def _call_with_retry(

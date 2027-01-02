@@ -410,3 +410,34 @@ def test_agent_runner_relaxation_protects_explicit_admin_hard_constraints():
     for opt in proposal.optimizer_result["options"]:
         ord02 = next(slot for slot in opt["proposed_schedule"] if slot["order_code"] == "ORD-02")
         assert (ord02["machine_code"], ord02["start_minute"], ord02["end_minute"]) == ("A", 160, 242)
+
+
+def test_gemini_zero_margin_loss_and_empty_subvendor_normalized_when_no_budget_mentioned():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _gemini_ok_response(
+            {
+                "incident_type": "MACHINE_DOWN",
+                "affected_machine": "A",
+                "downtime_minutes": 240,
+                "locked_orders": [],
+                "forbid_subvendor": False,
+                "max_margin_loss_idr": 0,
+                "subvendor_code": "",
+            }
+        )
+
+    adapter = LLMAdapter(config=_test_config(), transport=httpx.MockTransport(handler))
+    runner = DeterministicAgentRunner(llm_adapter=adapter)
+    events = _collect_run(
+        runner,
+        run_id="run-zero-budget",
+        session_id="sess-1",
+        state=load_seed(),
+        trigger_type="MACHINE_DOWN",
+        trigger_payload={},
+        natural_language_prompt="Mesin A mati 4 jam mulai jam 08.00, amankan pesanan prioritas.",
+    )
+    proposal = next(e for e in events if isinstance(e, AgentProposalEvent))
+    assert proposal.parsed_constraints["max_margin_loss_idr"] is None
+    assert proposal.parsed_constraints["subvendor_code"] is None
+    assert [opt["option_code"] for opt in proposal.optimizer_result["options"]] == ["A", "B", "C"]

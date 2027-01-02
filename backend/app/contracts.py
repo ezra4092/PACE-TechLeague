@@ -239,6 +239,13 @@ def coerce_constraints(raw: dict[str, Any]) -> PolicyConstraints:
     if "affected_machine" in data:
         data["affected_machine"] = _normalize_machine(data.get("affected_machine"))
 
+    if "subvendor_code" in data:
+        sv_val = data.get("subvendor_code")
+        if sv_val is None or str(sv_val).strip().lower() in FALSY_STRINGS:
+            data["subvendor_code"] = None
+        else:
+            data["subvendor_code"] = str(sv_val).strip()
+
     for key in ("downtime_minutes", "max_margin_loss_idr"):
         value = data.get(key)
         if isinstance(value, str):
