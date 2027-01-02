@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PACE — Wireframe Test Playground (Backend + AI Agent)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --ink: #16181d;
+      --muted: #5f6672;
+      --line: #cfd4dc;
+      --line-strong: #1f242d;
+      --accent: #1d4ed8;
+      --ok: #15803d;
+      --ok-bg: #eefbf3;
+      --warn: #b45309;
+      --warn-bg: #fff8e7;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    header {
+      background: var(--paper);
+      border-bottom: 2px solid var(--line-strong);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px dashed var(--line-strong);
+      padding: 2px 6px;
+      background: #f1f5f9;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .session-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    .pill.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+    .pill.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+    .pill.info { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+
+    main {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 14px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .box {
+      background: var(--paper);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 12px 14px;
+    }
+
+    .box.dashed { border-style: dashed; border-color: #6b7280; }
+
+    .box-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+    }
+
+    .box-title {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: var(--mono); }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--paper);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Two-column main workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Controls */
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      padding: 5px 8px;
+      border: 1.5px solid #9aa2b1;
+      border-radius: 3px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { width: 100%; resize: vertical; min-height: 62px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    button {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 3px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    button:hover:not(:disabled) { background: #eef1f6; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--line-strong); color: #fff; }
+    button.primary:hover:not(:disabled) { background: #000; }
+    button.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.accent:hover:not(:disabled) { background: #1e40af; }
+    button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    button.ok:hover:not(:disabled) { background: #166534; }
+    button.danger { border-color: var(--bad); color: var(--bad); }
+    button.danger:hover:not(:disabled) { background: var(--bad-bg); }
+    button.sm { padding: 3px 7px; font-size: 11px; }
+
+    /* Timeline */
+    .timeline-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      padding-left: 116px;
+    }
+
+    .track-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .track-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .track-bar {
+      position: relative;
+      height: 44px;
+      border: 1.5px solid var(--line-strong);
+      background:
+        repeating-linear-gradient(
+          to right,
+          transparent 0,
+          transparent calc(16.666% - 1px),
+          #e5e7eb calc(16.666% - 1px),
+          #e5e7eb 16.666%
+        ),
+        #fafbfc;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .track-bar.down {
+      background: repeating-linear-gradient(
+        -45deg,
+        #fee2e2,
+        #fee2e2 6px,
+        #fef2f2 6px,
+        #fef2f2 12px
+      );
+    }
+
+    .down-overlay {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: rgba(185, 28, 28, 0.22);
+      border-left: 2px dashed var(--bad);
+      border-right: 2px dashed var(--bad);
+      pointer-events: none;
+    }
+
+    .slot {
+      position: absolute;
+      top: 4px; bottom: 4px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 2px;
+      background: #e2e8f0;
+      padding: 2px 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: default;
+    }
+    .slot.ON_TRACK { background: var(--ok-bg); border-color: var(--ok); }
+    .slot.AT_RISK { background: var(--warn-bg); border-color: var(--warn); }
+    .slot.LATE { background: var(--bad-bg); border-color: var(--bad); }
+    .slot.PREVIEW { background: #dbeafe; border-color: var(--accent); border-style: dashed; }
+    .slot strong { font-size: 10.5px; white-space: nowrap; }
+    .slot span { font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 6px 6px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+
+    .flex-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+
+    /* Trace log */
+    .trace-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .trace-item {
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--line-strong);
+      border-radius: 3px;
+      padding: 7px 9px;
+      background: #fcfcfd;
+    }
+    .trace-item.FALLBACK { border-left-color: var(--warn); background: #fffdf5; }
+    .trace-item.ERROR { border-left-color: var(--bad); background: var(--bad-bg); }
+    .trace-item.OK { border-left-color: var(--ok); }
+
+    .trace-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    pre {
+      margin: 6px 0 0;
+      padding: 6px 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      overflow-x: auto;
+      max-height: 180px;
+    }
+
+    /* HITL cards */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 10px;
+    }
+
+    .option-card {
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 10px 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .option-card.recommended { border-color: var(--ok); background: #f9fefb; }
+    .option-card.previewing { box-shadow: 0 0 0 2px var(--accent); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 99px;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.active { background: var(--line-strong); color: #fff; border-style: solid; }
+
+    /* Outbox grid */
+    .outbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 10px;
+    }
+
+    .outbox-card {
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 9px 11px;
+      background: #fcfcfd;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      max-width: 420px;
+      padding: 9px 13px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--line-strong);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      border-radius: 4px;
+      display: none;
+      z-index: 50;
+    }
+    #toast.error { background: var(--bad); border-color: var(--bad); }
+    #toast.ok { background: var(--ok); border-color: var(--ok); }
+
+    .add-order-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      gap: 6px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 2px; }
+    .field label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
+
+    @media (max-width: 1024px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-tag">WIREFRAME TEST UI</span>
+      <h1>PACE — Backend &amp; AI Agent Playground</h1>
+    </div>
+    <div class="session-bar">
+      <span id="healthBadge" class="pill">health: ...</span>
+      <span id="llmBadge" class="pill">llm: ...</span>
+      <span id="dbModeBadge" class="pill">db: ...</span>
+      <label class="muted mono" for="sessionIdInput">X-Session-Id:</label>
+      <input id="sessionIdInput" type="text" style="width:170px;font-family:var(--mono);font-size:11px;" />
+      <button class="sm" onclick="applySessionId()">Muat Sesi</button>
+      <button class="sm" onclick="newSession()">Sesi Baru</button>
+      <button class="sm danger" onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. KPI Summary Cards -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-label">Order Aman</div>
+        <div class="kpi-val" id="kpiOnTrack">-</div>
+        <div class="kpi-sub" id="kpiTotalOrders">dari - pesanan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Berisiko / Telat</div>
+        <div class="kpi-val" id="kpiRiskLate">-</div>
+        <div class="kpi-sub" id="kpiRiskDetail">at_risk: -, late: -</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Estimasi Margin</div>
+        <div class="kpi-val" id="kpiMargin">-</div>
+        <div class="kpi-sub">Horizon 08.00 – 20.00 WIB</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Bahan Menipis</div>
+        <div class="kpi-val" id="kpiLowStock">-</div>
+        <div class="kpi-sub">LOW_STOCK / SHORTAGE</div>
+      </div>
+    </section>
+
+    <!-- 2. Main Workspace (Left: Base Admin Dashboard, Right: AI Agent + Trace) -->
+    <section class="workspace-grid">
+      <!-- LEFT: BASE ADMIN DASHBOARD -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="box">
+          <div class="box-head">
+            <h2 class="box-title">[1] Timeline Kapasitas Mesin (08.00–20.00 WIB)</h2>
+            <div class="flex-row">
+              <span id="previewBanner" class="pill info" style="display:none;">PREVIEW OPSI</span>
+              <button id="clearPreviewBtn" class="sm" style="display:none;" onclick="clearPreview()">Tutup Preview</button>
+            </div>
+          </div>
+          <div class="timeline-axis">
+            <span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span><span>20:00</span>
+          </div>
+          <div id="timelineTracks"></div>
+          <div class="muted" id="subvendorSummary"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <h2 class="box-title">[2] Kontrol Status Mesin &amp; Stok Bahan Utama</h2>
+            <span class="muted mono">PATCH /api/workspace</span>
+          </div>
+          <div id="machineControls" class="flex-row" style="margin-bottom:10px;"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Bahan</th>
+                <th>Butuh</th>
+                <th>Stok</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="materialsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <h2 class="box-title">[3] Daftar Pesanan &amp; CRUD Mini</h2>
+            <span class="muted mono">Lock VIP / Hapus / Tambah</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Mesin</th>
+                  <th>Jadwal</th>
+                  <th>SLA</th>
+                  <th>Qty</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+          <details class="mt12">
+            <summary class="mono" style="cursor:pointer;font-size:11.5px;font-weight:700;">+ Tambah Order Baru (CRUD Mini)</summary>
+            <div class="add-order-grid mt8">
+              <div class="field"><label>Kode</label><input id="newOrdCode" type="text" value="ORD-07" /></div>
+              <div class="field"><label>Mesin</label>
+                <select id="newOrdMachine"><option value="A">A</option><option value="B">B</option></select>
+              </div>
+              <div class="field"><label>Qty</label><input id="newOrdQty" type="number" value="10" min="1" /></div>
+              <div class="field"><label>Durasi (mnt)</label><input id="newOrdDur" type="number" value="60" min="1" /></div>
+              <div class="field"><label>SLA (mnt)</label><input id="newOrdSla" type="number" value="360" min="0" max="720" /></div>
+              <div class="field"><label>Margin (Rp)</label><input id="newOrdMargin" type="number" value="300000" min="0" /></div>
+              <button class="primary sm" onclick="addOrder()">Simpan Order</button>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- RIGHT: AI AGENT TRIGGER & LIVE SSE TRACE -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="box">
+          <div class="box-head">
+            <h2 class="box-title">[4] Pemicu AI Agent (Fase 1 Pre-HITL)</h2>
+            <span class="muted mono">POST /runs/start (SSE)</span>
+          </div>
+
+          <div class="flex-row" style="margin-bottom:8px;">
+            <button class="sm" onclick="selectPreset('RISK_AUDIT')">Preset: Mitigasi Risiko</button>
+            <button class="sm" onclick="selectPreset('MACHINE_DOWN')">Preset: Mesin A Rusak 4 Jam</button>
+            <button class="sm" onclick="selectPreset('RUSH_ORDER')">Preset: Order Kilat</button>
+          </div>
+
+          <div class="flex-row" style="margin-bottom:8px;">
+            <div class="field" style="flex:1;min-width:160px;">
+              <label>Trigger Type</label>
+              <select id="triggerType">
+                <option value="MACHINE_DOWN">MACHINE_DOWN</option>
+                <option value="RUSH_ORDER">RUSH_ORDER</option>
+                <option value="RISK_AUDIT">RISK_AUDIT</option>
+              </select>
+            </div>
+            <label class="chip" id="presetModeChip" style="margin-top:14px;">
+              <input id="isPresetMode" type="checkbox" style="margin:0;" />
+              <span>Langkah 0 (Preset 0 LLM)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label>Instruksi Bahasa Natural (Teks Bebas → LLM)</label>
+            <textarea id="promptInput" placeholder="Contoh: Mesin A mati 4 jam mulai jam 9 pagi, amankan ORD-01"></textarea>
+          </div>
+
+          <div class="field mt8">
+            <label>Webhook URL Opsional (contoh: https://webhook.site/...)</label>
+            <input id="webhookInput" type="url" placeholder="https://webhook.site/..." />
+          </div>
+
+          <div class="flex-row mt8" style="justify-content:space-between;">
+            <span id="runStatusBadge" class="pill">status: IDLE</span>
+            <button id="runAgentBtn" class="accent" onclick="runAgent()">▶ Jalankan Agen</button>
+          </div>
+          <div id="cooldownHint" class="muted mono mt8" style="font-size:11px;"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <h2 class="box-title">[5] Live Agent Trace (SSE Real-Time)</h2>
+            <span id="traceMeta" class="muted mono">0 langkah</span>
+          </div>
+          <div id="traceList" class="trace-list">
+            <div class="muted">Belum ada eksekusi agen. Klik preset atau ketik instruksi lalu tekan <strong>Jalankan Agen</strong>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HITL APPROVAL CONSOLE -->
+    <section class="box" id="hitlBox">
+      <div class="box-head">
+        <h2 class="box-title">[6] Konsol Persetujuan Manusia (HITL) — AWAITING_APPROVAL</h2>
+        <span id="hitlRunMeta" class="muted mono">Tidak ada run menunggu persetujuan</span>
+      </div>
+
+      <div id="hitlNotices" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+      <div id="hitlOptions" class="options-grid">
+        <div class="muted">Setelah agen selesai menjalankan Fase 1, 2–3 kartu kompromi berbasis <span class="mono">simulation_id</span> akan muncul di sini. Jadwal resmi belum berubah sampai Anda menekan <strong>Setujui &amp; Terapkan</strong>.</div>
+      </div>
+
+      <div id="rejectPanel" class="box dashed mt12" style="display:none;background:#fafbfc;">
+        <div class="box-head">
+          <h3 class="box-title">Tolak &amp; Simulasi Ulang + Kunci Batasan (Hard Constraints)</h3>
+          <span class="muted mono">POST /runs/{id}/reject → rerun</span>
+        </div>
+        <div class="flex-row" id="rejectChips" style="margin-bottom:8px;">
+          <span class="chip" data-chip="forbid_subvendor" onclick="toggleChip(this)">Tanpa Sub-Vendor</span>
+          <span class="chip" data-chip="lock_ORD-01" onclick="toggleChip(this)">Kunci ORD-01</span>
+          <span class="chip" data-chip="lock_ORD-02" onclick="toggleChip(this)">Kunci ORD-02</span>
+          <span class="chip" data-chip="max_loss_40k" onclick="toggleChip(this)">Maks. Rugi Rp40.000</span>
+        </div>
+        <div class="flex-row">
+          <input id="rejectFeedback" type="text" placeholder="Alasan penolakan / batasan tambahan..." style="flex:1;min-width:220px;" />
+          <button class="danger" id="rejectBtn" onclick="rejectAndRerun()">Tolak &amp; Simulasi Ulang</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. OUTBOX & PDF SPK -->
+    <section class="box">
+      <div class="box-head">
+        <h2 class="box-title">[7] Outbox, SPK PDF &amp; Log Webhook</h2>
+        <div class="flex-row">
+          <span class="muted mono">GET /outbox</span>
+          <button class="sm" onclick="loadOutbox()">Muat Ulang</button>
+        </div>
+      </div>
+      <div id="outboxList" class="outbox-grid">
+        <div class="muted">Belum ada item outbox. Setujui salah satu opsi HITL untuk menghasilkan SPK PDF, pesan WA, dan log webhook.</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const PRESET_DEFAULTS = {
+      RISK_AUDIT: {
+        prompt: "Cek risiko antrean produksi hari ini dan identifikasi potensi keterlambatan SLA.",
+        payload: { is_preset: true }
+      },
+      MACHINE_DOWN: {
+        prompt: "Mesin A mati 4 jam mulai jam 08.00, amankan pesanan prioritas.",
+        payload: { is_preset: true, affected_machine: "A", downtime_minutes: 240 }
+      },
+      RUSH_ORDER: {
+        prompt: "Ada order kilat 10 kaos sablon deadline jam 12.00.",
+        payload: {
+          is_preset: true,
+          rush_order: {
+            order_code: "ORD-RUSH-01",
+            product_code: "KAOS_SABLON",
+            qty: 10,
+            sla_deadline_minute: 240,
+            value_idr: 1200000,
+            estimated_margin_idr: 350000,
+            margin_floor_idr: 100000
+          }
+        }
+      }
+    };
+
+    const state = {
+      sessionId: localStorage.getItem("pace_wireframe_session") || ("wf-" + crypto.randomUUID().slice(0, 8)),
+      dashboard: null,
+      activeRun: null,        // { run_id, trigger_type, hitl, trace }
+      previewOption: null,    // RecoveryOption for timeline preview
+      parentRunId: null,
+    };
+
+    function saveSessionId(id) {
+      state.sessionId = id;
+      localStorage.setItem("pace_wireframe_session", id);
+      document.getElementById("sessionIdInput").value = id;
+    }
+
+    function fmtIdr(val) {
+      const n = Number(val || 0);
+      const sign = n < 0 ? "-" : "";
+      return sign + "Rp" + Math.abs(n).toLocaleString("id-ID");
+    }
+
+    function fmtClock(minute) {
+      const m = Number(minute || 0);
+      const total = 8 * 60 + m;
+      const hh = String(Math.floor(total / 60)).padStart(2, "0");
+      const mm = String(total % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function esc(text) {
+      return String(text ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    let toastTimer = null;
+    function toast(msg, kind = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = kind;
+      el.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+    }
+
+    function headers(extra = {}) {
+      return { "X-Session-Id": state.sessionId, ...extra };
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const resp = await fetch(url, {
+        ...opts,
+        headers: headers(opts.headers || {}),
+      });
+      if (!resp.ok) {
+        let detail = `HTTP ${resp.status}`;
+        try {
+          const j = await resp.json();
+          detail = j.detail || detail;
+        } catch (_) {}
+        const err = new Error(detail);
+        err.status = resp.status;
+        throw err;
+      }
+      return resp;
+    }
+
+    async function loadMetaAndHealth() {
+      try {
+        const [hResp, pResp] = await Promise.all([fetch("/health"), fetch("/_playground/info")]);
+        const health = await hResp.json();
+        const info = await pResp.json();
+
+        const hb = document.getElementById("healthBadge");
+        hb.textContent = `health: ${health.status} / ${health.database}`;
+        hb.className = "pill " + (health.status === "ok" ? "ok" : "bad");
+
+        const lb = document.getElementById("llmBadge");
+        lb.textContent = `llm: ${health.llm_mode}${health.active_model ? " (" + health.active_model + ")" : ""}`;
+        lb.className = "pill " + (health.llm_mode === "GEMINI" ? "ok" : health.llm_mode === "DEEPSEEK" ? "info" : "warn");
+
+        const db = document.getElementById("dbModeBadge");
+        db.textContent = `db: ${info.db_mode}`;
+        db.className = "pill " + (info.db_mode === "supabase" ? "ok" : "info");
+      } catch (e) {
+        const hb = document.getElementById("healthBadge");
+        hb.textContent = "health: ERROR";
+        hb.className = "pill bad";
+      }
+    }
+
+    async function loadDashboard() {
+      try {
+        const resp = await apiFetch("/api/workspace");
+        state.dashboard = await resp.json();
+        renderDashboard();
+      } catch (e) {
+        toast("Gagal memuat workspace: " + e.message, "error");
+      }
+    }
+
+    function renderDashboard() {
+      const d = state.dashboard;
+      if (!d) return;
+
+      document.getElementById("kpiOnTrack").textContent = d.kpi.on_track_count;
+      document.getElementById("kpiTotalOrders").textContent = `dari ${d.kpi.total_orders} pesanan`;
+      document.getElementById("kpiRiskLate").textContent = d.kpi.at_risk_count + d.kpi.late_count;
+      document.getElementById("kpiRiskDetail").textContent = `at_risk: ${d.kpi.at_risk_count}, late: ${d.kpi.late_count}`;
+      document.getElementById("kpiMargin").textContent = fmtIdr(d.kpi.total_estimated_margin_idr);
+      document.getElementById("kpiLowStock").textContent = d.kpi.low_stock_materials_count;
+      document.getElementById("cooldownHint").textContent = `Cooldown per sesi: ${d.cooldown_seconds} dtk` + (d.retry_after_seconds > 0 ? ` (sisa ${d.retry_after_seconds} dtk)` : "");
+
+      renderTimeline();
+      renderMachineControls();
+      renderMaterials();
+      renderOrders();
+    }
+
+    function renderTimeline() {
+      const d = state.dashboard;
+      const horizon = d.horizon_minutes || 720;
+      const preview = state.previewOption;
+
+      const banner = document.getElementById("previewBanner");
+      const clearBtn = document.getElementById("clearPreviewBtn");
+      if (preview) {
+        banner.style.display = "inline-flex";
+        banner.textContent = `PREVIEW OPSI ${preview.option_code} (${preview.strategy})`;
+        clearBtn.style.display = "inline-block";
+      } else {
+        banner.style.display = "none";
+        clearBtn.style.display = "none";
+      }
+
+      // Build slots list (either preview schedule or current dashboard orders)
+      const machineCodes = d.machines.map(m => m.code);
+      const allTracks = [...machineCodes];
+      const svCode = (d.sub_vendors[0] && d.sub_vendors[0].code) || "SV-01";
+      const hasSvSlot = preview
+        ? preview.proposed_schedule.some(s => s.machine_code === svCode)
+        : d.orders.some(o => o.machine_code === svCode);
+      if (hasSvSlot) allTracks.push(svCode);
+
+      const html = allTracks.map(code => {
+        const machine = d.machines.find(m => m.code === code);
+        const isDown = machine && String(machine.status).toUpperCase() === "DOWN";
+        let downHtml = "";
+        if (isDown) {
+          const df = Math.max(0, machine.down_from ?? 0);
+          const du = Math.min(horizon, machine.down_until ?? horizon);
+          downHtml = `<div class="down-overlay" style="left:${(df/horizon)*100}%;width:${((du-df)/horizon)*100}%;"></div>`;
+        }
+
+        const slots = preview
+          ? preview.proposed_schedule
+              .filter(s => s.machine_code === code)
+              .map(s => ({
+                code: s.order_code,
+                start: s.start_minute,
+                end: s.end_minute,
+                cls: s.late ? "LATE" : "PREVIEW",
+                meta: `${fmtClock(s.start_minute)}-${fmtClock(s.end_minute)}${s.late ? " TELAT" : ""}`
+              }))
+          : d.orders
+              .filter(o => o.machine_code === code && o.scheduled_start != null && o.scheduled_end != null)
+              .map(o => ({
+                code: o.code + (o.is_locked ? " 🔒" : ""),
+                start: o.scheduled_start,
+                end: o.scheduled_end,
+                cls: o.status,
+                meta: `${fmtClock(o.scheduled_start)}-${fmtClock(o.scheduled_end)}`
+              }));
+
+        const slotsHtml = slots.map(s => {
+          const left = Math.max(0, (s.start / horizon) * 100);
+          const width = Math.max(3, ((s.end - s.start) / horizon) * 100);
+          return `<div class="slot ${s.cls}" style="left:${left}%;width:${width}%;" title="${esc(s.code)} ${esc(s.meta)}"><strong>${esc(s.code)}</strong><span>${esc(s.meta)}</span></div>`;
+        }).join("");
+
+        const tag = machine ? (isDown ? '<span class="pill bad">DOWN</span>' : '<span class="pill ok">ACTIVE</span>') : '<span class="pill info">VENDOR</span>';
+        return `<div class="track-row">
+          <div class="track-label"><strong>${machine ? "Mesin " + esc(code) : esc(code)}</strong>${tag}</div>
+          <div class="track-bar ${isDown ? "down" : ""}">${downHtml}${slotsHtml}</div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("timelineTracks").innerHTML = html;
+      const sv = d.sub_vendors[0];
+      document.getElementById("subvendorSummary").textContent = sv
+        ? `Sub-vendor: ${sv.code} (${sv.name || "-"}) | ekstra ${fmtIdr(sv.extra_cost_per_order_idr)}/order | kapasitas ${sv.daily_capacity_minutes} mnt/hari | lead time ${sv.lead_time_minutes} mnt`
+        : "Tidak ada sub-vendor.";
+    }
+
+    function renderMachineControls() {
+      const d = state.dashboard;
+      document.getElementById("machineControls").innerHTML = d.machines.map(m => {
+        const isDown = String(m.status).toUpperCase() === "DOWN";
+        return `<button class="sm ${isDown ? "ok" : "danger"}" onclick="toggleMachine('${esc(m.code)}', '${isDown ? "ACTIVE" : "DOWN"}')">
+          Mesin ${esc(m.code)}: ${isDown ? "DOWN → Aktifkan" : "ACTIVE → Set DOWN (08-12)"}
+        </button>`;
+      }).join("");
+    }
+
+    function renderMaterials() {
+      const d = state.dashboard;
+      document.getElementById("materialsBody").innerHTML = d.materials.map(mat => {
+        const cls = mat.status === "AVAILABLE" ? "ok" : mat.status === "LOW_STOCK" ? "warn" : "bad";
+        return `<tr>
+          <td class="mono">${esc(mat.code)}</td>
+          <td>${esc(mat.name || mat.code)}</td>
+          <td class="mono">${mat.needed_qty} ${esc(mat.unit || "")}</td>
+          <td><input id="mat_${esc(mat.code)}" type="number" step="1" min="0" value="${mat.stock_qty}" style="width:74px;" /></td>
+          <td><span class="pill ${cls}">${esc(mat.status)}</span></td>
+          <td><button class="sm" onclick="saveMaterial('${esc(mat.code)}')">Simpan</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderOrders() {
+      const d = state.dashboard;
+      document.getElementById("ordersBody").innerHTML = d.orders.map(o => {
+        const cls = o.status === "ON_TRACK" ? "ok" : o.status === "AT_RISK" ? "warn" : "bad";
+        const sched = (o.scheduled_start != null && o.scheduled_end != null)
+          ? `${fmtClock(o.scheduled_start)}-${fmtClock(o.scheduled_end)}`
+          : "-";
+        return `<tr>
+          <td class="mono"><strong>${esc(o.code)}</strong>${o.is_locked ? " 🔒" : ""}${o.is_rush ? ' <span class="pill info">RUSH</span>' : ""}</td>
+          <td class="mono">${esc(o.machine_code || "-")}</td>
+          <td class="mono">${sched}</td>
+          <td class="mono">${fmtClock(o.sla_deadline_minute)}</td>
+          <td class="mono">${o.qty}</td>
+          <td><span class="pill ${cls}">${esc(o.status)}</span></td>
+          <td class="flex-row">
+            <button class="sm" onclick="toggleOrderLock('${esc(o.code)}', ${!o.is_locked})">${o.is_locked ? "Unlock" : "Lock"}</button>
+            <button class="sm danger" onclick="deleteOrder('${esc(o.code)}')">Hapus</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function patchWorkspace(payload, successMsg) {
+      try {
+        const resp = await apiFetch("/api/workspace", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        state.dashboard = await resp.json();
+        renderDashboard();
+        toast(successMsg, "ok");
+      } catch (e) {
+        toast("PATCH workspace gagal: " + e.message, "error");
+      }
+    }
+
+    function toggleMachine(code, targetStatus) {
+      const patch = targetStatus === "DOWN"
+        ? { code, status: "DOWN", down_from: 0, down_until: 240 }
+        : { code, status: "ACTIVE", down_from: null, down_until: null };
+      patchWorkspace({ machines: [patch] }, `Mesin ${code} → ${targetStatus}`);
+    }
+
+    function saveMaterial(code) {
+      const val = parseFloat(document.getElementById("mat_" + code).value);
+      if (Number.isNaN(val) || val < 0) return toast("Stok tidak valid", "error");
+      patchWorkspace({ materials: [{ code, stock_qty: val }] }, `Stok ${code} = ${val}`);
+    }
+
+    function toggleOrderLock(code, lock) {
+      const payload = lock ? { lock_orders: [code] } : { unlock_orders: [code] };
+      patchWorkspace(payload, `${code} ${lock ? "dikunci" : "dibuka"}`);
+    }
+
+    function deleteOrder(code) {
+      patchWorkspace({ delete_order_codes: [code] }, `${code} dihapus`);
+    }
+
+    function addOrder() {
+      const code = document.getElementById("newOrdCode").value.trim();
+      if (!code) return toast("Kode order wajib diisi", "error");
+      const machine = document.getElementById("newOrdMachine").value;
+      const qty = parseInt(document.getElementById("newOrdQty").value, 10) || 10;
+      const dur = parseInt(document.getElementById("newOrdDur").value, 10) || 60;
+      const sla = parseInt(document.getElementById("newOrdSla").value, 10) || 360;
+      const margin = parseInt(document.getElementById("newOrdMargin").value, 10) || 300000;
+      patchWorkspace({
+        orders: [{
+          code,
+          channel: "Wireframe",
+          product_code: "KAOS_SABLON",
+          qty,
+          machine_code: machine,
+          duration_minutes: dur,
+          sla_deadline_minute: sla,
+          value_idr: qty * 120000,
+          estimated_margin_idr: margin,
+          margin_floor_idr: Math.round(margin * 0.5),
+          scheduled_start: 480,
+          scheduled_end: Math.min(720, 480 + dur),
+        }]
+      }, `Order ${code} ditambahkan`);
+    }
+
+    function selectPreset(type) {
+      document.getElementById("triggerType").value = type;
+      document.getElementById("promptInput").value = PRESET_DEFAULTS[type].prompt;
+      toast(`Preset ${type} diisi. Atur toggle Langkah 0 bila ingin tanpa LLM.`, "ok");
+    }
+
+    function renderTrace(logs) {
+      document.getElementById("traceMeta").textContent = `${logs.length} langkah`;
+      if (!logs.length) {
+        document.getElementById("traceList").innerHTML = '<div class="muted">Menunggu langkah pertama...</div>';
+        return;
+      }
+      document.getElementById("traceList").innerHTML = logs.map(log => {
+        const badgeCls = log.status === "OK" ? "ok" : log.status === "FALLBACK" ? "warn" : "bad";
+        return `<div class="trace-item ${esc(log.status)}">
+          <div class="trace-head">
+            <span><strong>#${log.step_number} ${esc(log.tool_name)}</strong></span>
+            <span class="flex-row">
+              <span class="pill ${badgeCls}">${esc(log.status)}</span>
+              <span class="pill">${esc(log.engine || "-")}</span>
+              <span class="pill">${log.latency_ms} ms</span>
+            </span>
+          </div>
+          <div class="muted" style="margin-top:3px;">${esc(log.thought_summary)}</div>
+          <div style="margin-top:2px;">→ ${esc(log.tool_result_summary)}</div>
+          ${log.fallback_reason ? `<div class="mono" style="font-size:10.5px;color:var(--warn);margin-top:2px;">fallback: ${esc(log.fallback_reason)}</div>` : ""}
+          <details>
+            <summary class="mono muted" style="cursor:pointer;font-size:10.5px;margin-top:4px;">Lihat JSON Mentah</summary>
+            <pre>${esc(JSON.stringify({ args: log.tool_args, result: log.tool_result_raw }, null, 2))}</pre>
+          </details>
+        </div>`;
+      }).join("");
+    }
+
+    function renderHitl(hitl, runId) {
+      const meta = document.getElementById("hitlRunMeta");
+      const notices = document.getElementById("hitlNotices");
+      const optionsEl = document.getElementById("hitlOptions");
+      const rejectPanel = document.getElementById("rejectPanel");
+
+      if (!hitl) {
+        meta.textContent = "Tidak ada run menunggu persetujuan";
+        notices.innerHTML = "";
+        optionsEl.innerHTML = '<div class="muted">Jalankan agen untuk melihat kartu kompromi berbasis <span class="mono">simulation_id</span>.</div>';
+        rejectPanel.style.display = "none";
+        return;
+      }
+
+      meta.textContent = `run_id=${runId.slice(0, 8)}... | status=${hitl.status} | rec=${hitl.recommendation || "-"}`;
+      const chips = [];
+      if (hitl.relaxation_note) {
+        chips.push(`<span class="pill warn">${esc(hitl.relaxation_note)}</span>`);
+      }
+      for (const c of (hitl.conflicts || [])) {
+        chips.push(`<span class="pill bad">conflict: ${esc(c)}</span>`);
+      }
+      notices.innerHTML = chips.join("");
+
+      const proposals = hitl.proposals || [];
+      if (!proposals.length) {
+        optionsEl.innerHTML = '<div class="pill bad">NO_FEASIBLE_PLAN — tidak ada opsi valid. Longgarkan batasan atau ubah state.</div>';
+        rejectPanel.style.display = "block";
+        return;
+      }
+
+      optionsEl.innerHTML = proposals.map(opt => {
+        const isRec = opt.option_code === hitl.recommendation;
+        const isPrev = state.previewOption && state.previewOption.simulation_id === opt.simulation_id;
+        return `<div class="option-card ${isRec ? "recommended" : ""} ${isPrev ? "previewing" : ""}">
+          <div class="flex-row" style="justify-content:space-between;">
+            <strong>[${esc(opt.option_code)}] ${esc(opt.title)}</strong>
+            <span class="flex-row">
+              ${isRec ? '<span class="pill ok">REKOMENDASI</span>' : ""}
+              <span class="pill mono">${esc(opt.strategy)}</span>
+            </span>
+          </div>
+          <div class="flex-row">
+            <span class="pill ${opt.late_orders_count > 0 ? "bad" : "ok"}">Telat: ${opt.late_orders_count}</span>
+            <span class="pill ${opt.margin_delta_idr < 0 ? "warn" : "ok"}">Margin: ${fmtIdr(opt.margin_delta_idr)}</span>
+            <span class="pill mono" title="${esc(opt.simulation_id)}">sim: ${esc(String(opt.simulation_id).slice(0, 8))}</span>
+          </div>
+          <div class="muted"><strong>Terdampak:</strong> <span class="mono">${esc((opt.affected_order_codes || []).join(", ") || "-")}</span></div>
+          <div>${esc(opt.rationale)}</div>
+          <div class="field">
+            <label>Draf Pesan Pembeli (opsional edit sebelum setujui)</label>
+            <textarea id="draft_${esc(opt.simulation_id)}" style="min-height:52px;">${esc(opt.draft_customer_message || "")}</textarea>
+          </div>
+          <div class="flex-row" style="justify-content:space-between;margin-top:auto;">
+            <button class="sm" onclick='previewOpt(${JSON.stringify(opt.simulation_id)})'>${isPrev ? "Sedang Preview" : "Preview di Timeline"}</button>
+            <button class="ok sm" onclick='approveOption(${JSON.stringify(runId)}, ${JSON.stringify(opt.simulation_id)})'>Setujui &amp; Terapkan</button>
+          </div>
+        </div>`;
+      }).join("");
+      rejectPanel.style.display = "block";
+    }
+
+    function previewOpt(simId) {
+      if (!state.activeRun || !state.activeRun.hitl) return;
+      const opt = (state.activeRun.hitl.proposals || []).find(p => p.simulation_id === simId);
+      state.previewOption = opt || null;
+      renderTimeline();
+      renderHitl(state.activeRun.hitl, state.activeRun.run_id);
+    }
+
+    function clearPreview() {
+      state.previewOption = null;
+      renderTimeline();
+      if (state.activeRun && state.activeRun.hitl) {
+        renderHitl(state.activeRun.hitl, state.activeRun.run_id);
+      }
+    }
+
+    function toggleChip(el) {
+      el.classList.toggle("active");
+    }
+
+    async function runAgent(opts = {}) {
+      const btn = document.getElementById("runAgentBtn");
+      const statusBadge = document.getElementById("runStatusBadge");
+      const triggerType = opts.triggerType || document.getElementById("triggerType").value;
+      const isPreset = opts.isPreset !== undefined ? opts.isPreset : document.getElementById("isPresetMode").checked;
+      const promptText = opts.prompt !== undefined ? opts.prompt : document.getElementById("promptInput").value.trim();
+      const webhookUrl = document.getElementById("webhookInput").value.trim() || null;
+
+      const triggerPayload = opts.triggerPayload || (isPreset ? { ...(PRESET_DEFAULTS[triggerType]?.payload || { is_preset: true }) } : {});
+      if (!isPreset && triggerPayload.is_preset) delete triggerPayload.is_preset;
+
+      const body = {
+        trigger_type: triggerType,
+        trigger_payload: triggerPayload,
+        natural_language_prompt: isPreset ? "" : promptText,
+        webhook_url: webhookUrl,
+        admin_constraints: opts.adminConstraints || null,
+        parent_run_id: opts.parentRunId || null,
+      };
+
+      btn.disabled = true;
+      state.previewOption = null;
+      const traceLogs = [];
+      let currentRunId = null;
+      statusBadge.textContent = "status: RUNNING";
+      statusBadge.className = "pill info";
+      renderTrace(traceLogs);
+      renderHitl(null, null);
+
+      try {
+        const resp = await apiFetch("/runs/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+          body: JSON.stringify(body),
+        });
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split("\n\n");
+          buffer = blocks.pop() || "";
+
+          for (const block of blocks) {
+            let evName = "";
+            const dataLines = [];
+            for (const line of block.split("\n")) {
+              if (line.startsWith("event:")) evName = line.slice(6).trim();
+              else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+            }
+            if (!evName || !dataLines.length) continue;
+            const data = JSON.parse(dataLines.join("\n"));
+
+            if (evName === "run_started") {
+              currentRunId = data.run_id;
+              state.activeRun = { run_id: currentRunId, trigger_type: triggerType, trace: traceLogs, hitl: null };
+            } else if (evName === "step_log") {
+              traceLogs.push(data);
+              renderTrace(traceLogs);
+            } else if (evName === "hitl_ready") {
+              currentRunId = data.run_id;
+              state.activeRun = { run_id: currentRunId, trigger_type: triggerType, trace: traceLogs, hitl: data };
+              statusBadge.textContent = "status: AWAITING_APPROVAL";
+              statusBadge.className = "pill warn";
+              renderHitl(data, currentRunId);
+              toast("Fase 1 selesai — menunggu keputusan HITL (jadwal resmi belum diubah).", "ok");
+            } else if (evName === "error") {
+              statusBadge.textContent = "status: FAILED";
+              statusBadge.className = "pill bad";
+              toast("Run gagal: " + (data.error_message || "error"), "error");
+            }
+          }
+        }
+        await loadDashboard();
+      } catch (e) {
+        statusBadge.textContent = e.status === 429 ? "status: COOLDOWN (429)" : "status: ERROR";
+        statusBadge.className = "pill " + (e.status === 429 ? "warn" : "bad");
+        toast(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function approveOption(runId, simId) {
+      const draftEl = document.getElementById("draft_" + simId);
+      const editedMsg = draftEl ? draftEl.value : null;
+      const webhookUrl = document.getElementById("webhookInput").value.trim() || null;
+
+      try {
+        const resp = await apiFetch(`/runs/${encodeURIComponent(runId)}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            simulation_id: simId,
+            approved: true,
+            edited_customer_message: editedMsg,
+            webhook_url: webhookUrl,
+          }),
+        });
+        const data = await resp.json();
+        state.previewOption = null;
+        state.activeRun = null;
+        document.getElementById("runStatusBadge").textContent = "status: APPROVED";
+        document.getElementById("runStatusBadge").className = "pill ok";
+        renderHitl(null, null);
+        await Promise.all([loadDashboard(), loadOutbox()]);
+        toast(`Disetujui! ${data.updated_orders.length} order diperbarui, ${data.outbox_items.length} item outbox dibuat.`, "ok");
+      } catch (e) {
+        toast("Approve gagal: " + e.message, "error");
+      }
+    }
+
+    async function rejectAndRerun() {
+      if (!state.activeRun) return;
+      const runId = state.activeRun.run_id;
+      const prevTrigger = state.activeRun.trigger_type;
+      const feedback = document.getElementById("rejectFeedback").value.trim() || "Penyesuaian batasan admin";
+      const activeChips = [...document.querySelectorAll("#rejectChips .chip.active")].map(el => el.dataset.chip);
+
+      const newConstraints = {};
+      const locked = [];
+      if (activeChips.includes("forbid_subvendor")) newConstraints.forbid_subvendor = true;
+      if (activeChips.includes("lock_ORD-01")) locked.push("ORD-01");
+      if (activeChips.includes("lock_ORD-02")) locked.push("ORD-02");
+      if (locked.length) newConstraints.locked_order_codes = locked;
+      if (activeChips.includes("max_loss_40k")) newConstraints.max_margin_loss_idr = 40000;
+
+      const btn = document.getElementById("rejectBtn");
+      btn.disabled = true;
+      try {
+        const resp = await apiFetch(`/runs/${encodeURIComponent(runId)}/reject`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            approved: false,
+            rejection_feedback: feedback,
+            new_constraints: newConstraints,
+          }),
+        });
+        const rej = await resp.json();
+        toast("Run ditolak. Menjalankan simulasi ulang dengan batasan terkunci...", "ok");
+        const hint = rej.next_run_hint || {};
+        await runAgent({
+          triggerType: prevTrigger,
+          isPreset: false,
+          prompt: (document.getElementById("promptInput").value.trim() || PRESET_DEFAULTS[prevTrigger]?.prompt || "") + " — " + feedback,
+          adminConstraints: hint.admin_constraints || newConstraints,
+          parentRunId: hint.parent_run_id || runId,
+        });
+      } catch (e) {
+        toast("Reject gagal: " + e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadOutbox() {
+      try {
+        const resp = await apiFetch("/outbox");
+        const data = await resp.json();
+        const items = data.items || [];
+        if (!items.length) {
+          document.getElementById("outboxList").innerHTML = '<div class="muted">Belum ada item outbox untuk sesi ini.</div>';
+          return;
+        }
+        document.getElementById("outboxList").innerHTML = items.map(item => {
+          const pdfBtn = item.item_type === "SPK_SUBVENDOR"
+            ? `<button class="primary sm" onclick="downloadPdf('${esc(item.id)}', '${esc(item.document_number || item.id)}')">Unduh PDF SPK</button>`
+            : "";
+          const copyBtn = item.message_body
+            ? `<button class="sm" onclick='copyText(${JSON.stringify(item.message_body)})'>Salin Pesan</button>`
+            : "";
+          return `<div class="outbox-card">
+            <div class="flex-row" style="justify-content:space-between;">
+              <strong>${esc(item.item_type)}</strong>
+              <span class="pill ok">${esc(item.delivery_status)}</span>
+            </div>
+            <div class="mono muted" style="font-size:10.5px;">doc: ${esc(item.document_number || "-")} | to: ${esc(item.recipient_name || "-")}</div>
+            ${item.message_body ? `<div style="background:#fff;border:1px solid var(--line);padding:6px;border-radius:3px;font-size:11.5px;">${esc(item.message_body)}</div>` : ""}
+            ${item.mock_webhook_url ? `<div class="mono muted" style="font-size:10.5px;">webhook: ${esc(item.mock_webhook_url)} (HTTP ${esc(item.http_status_code ?? "-")})</div>` : ""}
+            <div class="flex-row">${pdfBtn}${copyBtn}</div>
+            <details>
+              <summary class="mono muted" style="cursor:pointer;font-size:10.5px;">Payload JSON</summary>
+              <pre>${esc(JSON.stringify(item.payload_json || {}, null, 2))}</pre>
+            </details>
+          </div>`;
+        }).join("");
+      } catch (e) {
+        toast("Gagal memuat outbox: " + e.message, "error");
+      }
+    }
+
+    async function downloadPdf(itemId, docName) {
+      try {
+        const resp = await apiFetch(`/outbox/${encodeURIComponent(itemId)}/pdf`);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `SPK_${docName}.pdf`.replace(/[^A-Za-z0-9_.-]/g, "_");
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast("PDF SPK diunduh!", "ok");
+      } catch (e) {
+        toast("Gagal mengunduh PDF: " + e.message, "error");
+      }
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(
+        () => toast("Pesan disalin ke clipboard!", "ok"),
+        () => toast("Gagal menyalin pesan", "error")
+      );
+    }
+
+    async function applySessionId() {
+      const val = document.getElementById("sessionIdInput").value.trim();
+      if (!val) return toast("Session ID tidak boleh kosong", "error");
+      saveSessionId(val);
+      state.activeRun = null;
+      state.previewOption = null;
+      renderTrace([]);
+      renderHitl(null, null);
+      await Promise.all([loadDashboard(), loadOutbox()]);
+      toast(`Beralih ke sesi ${val}`, "ok");
+    }
+
+    async function newSession() {
+      saveSessionId("wf-" + crypto.randomUUID().slice(0, 8));
+      state.activeRun = null;
+      state.previewOption = null;
+      renderTrace([]);
+      renderHitl(null, null);
+      await Promise.all([loadDashboard(), loadOutbox()]);
+      toast(`Sesi baru dibuat: ${state.sessionId}`, "ok");
+    }
+
+    async function resetDemo() {
+      try {
+        const resp = await apiFetch("/api/workspace/reset", { method: "POST" });
+        state.dashboard = await resp.json();
+        state.activeRun = null;
+        state.previewOption = null;
+        renderDashboard();
+        renderTrace([]);
+        renderHitl(null, null);
+        await loadOutbox();
+        toast("Demo direset ke kondisi awal (6 pesanan bersih).", "ok");
+      } catch (e) {
+        toast("Reset gagal: " + e.message, "error");
+      }
+    }
+
+    // Boot
+    saveSessionId(state.sessionId);
+    loadMetaAndHealth();
+    loadDashboard();
+    loadOutbox();
+  </script>
+</body>
+</html>
