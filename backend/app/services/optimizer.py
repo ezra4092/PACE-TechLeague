@@ -677,29 +677,58 @@ def generate_options(state: dict, constraints: dict | None = None) -> dict:
     }
 
 
-def relax_constraints(constraints: dict | None, conflicts: list[str] | None = None) -> dict:
-    """Satu langkah relaksasi kebijakan (PRD v2 3.1 Langkah 2b, maksimal 1x)."""
+def relax_constraints(
+    constraints: dict | None,
+    conflicts: list[str] | None = None,
+    *,
+    hard_constraints: dict | None = None,
+) -> dict:
+    """Satu langkah relaksasi kebijakan (PRD v2 3.1 Langkah 2b, maksimal 1x).
+
+    Bila `hard_constraints` diberikan (mis. batasan eksplisit admin dari tombol
+    Tolak HITL), batasan tersebut dilindungi dan tidak boleh dilonggarkan oleh
+    relaksasi adaptif.
+    """
     relaxed = dict(constraints or {})
     conflicts = conflicts or []
+    hard = dict(hard_constraints or {})
+
+    hard_locked: set[str] = set()
+    for locked_key in ("locked_orders", "locked_order_codes"):
+        value = hard.get(locked_key)
+        if isinstance(value, str) and value.strip():
+            hard_locked.update(item.strip() for item in value.split(",") if item.strip())
+        elif isinstance(value, (list, tuple, set)):
+            hard_locked.update(str(item).strip() for item in value if str(item).strip())
+    hard_forbid_subvendor = hard.get("forbid_subvendor") is True
+    hard_max_loss = hard.get("max_margin_loss_idr") is not None
 
     conflicting_locks = sorted(
         item.split(":", 1)[1] for item in conflicts if item.startswith("LOCKED_ORDER_CONFLICT:")
     )
-    if conflicting_locks:
-        unlocked = sorted({*(relaxed.get("unlock_orders") or []), *conflicting_locks})
+    relaxable_locks = [code for code in conflicting_locks if code not in hard_locked]
+
+    if relaxable_locks:
+        unlocked = sorted({*(relaxed.get("unlock_orders") or []), *relaxable_locks})
         relaxed["unlock_orders"] = unlocked
-        note = f"{RELAXATION_TAG} Melepas kunci {', '.join(conflicting_locks)} agar jadwal bisa diselamatkan."
-    elif relaxed.get("forbid_subvendor"):
+        note = f"{RELAXATION_TAG} Melepas kunci {', '.join(relaxable_locks)} agar jadwal bisa diselamatkan."
+    elif relaxed.get("forbid_subvendor") and not hard_forbid_subvendor:
         relaxed["forbid_subvendor"] = False
         note = f"{RELAXATION_TAG} Sub-vendor diizinkan kembali sebagai opsi terakhir."
-    elif relaxed.get("max_margin_loss_idr") is not None:
+    elif relaxed.get("max_margin_loss_idr") is not None and not hard_max_loss:
         raised = int(round(_as_int(relaxed["max_margin_loss_idr"]) * 1.25))
         relaxed["max_margin_loss_idr"] = raised
         note = f"{RELAXATION_TAG} Batas kerugian margin dinaikkan 25% menjadi Rp{raised}."
-    else:
+    elif _as_int(relaxed.get("downtime_minutes")) > 0:
         halved = _as_int(relaxed.get("downtime_minutes")) // 2
         relaxed["downtime_minutes"] = halved
         note = f"{RELAXATION_TAG} Asumsi downtime dipotong menjadi {halved} menit."
+    else:
+        return {
+            "constraints": relaxed,
+            "note": f"{RELAXATION_TAG} Batasan eksplisit admin (hard constraints) dipertahankan tanpa pelonggaran.",
+            "relaxed": False,
+        }
     return {"constraints": relaxed, "note": note, "relaxed": True}
 
 

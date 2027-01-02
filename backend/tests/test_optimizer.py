@@ -492,6 +492,39 @@ def test_relax_constraints_escalation_branches():
     assert step4["note"].startswith(RELAXATION_TAG)
 
 
+def test_relax_constraints_preserves_explicit_admin_hard_constraints():
+    hard = {
+        "locked_order_codes": ["ORD-02"],
+        "forbid_subvendor": True,
+        "max_margin_loss_idr": 40000,
+    }
+    base = {
+        "locked_orders": ["ORD-02"],
+        "forbid_subvendor": True,
+        "max_margin_loss_idr": 40000,
+        "downtime_minutes": 240,
+    }
+    # Konflik pada lock admin + forbid_subvendor + max_margin_loss tidak boleh dilonggarkan;
+    # hanya asumsi soft `downtime_minutes` yang boleh dipotong 50%.
+    res = relax_constraints(base, ["LOCKED_ORDER_CONFLICT:ORD-02"], hard_constraints=hard)
+    assert res["relaxed"] is True
+    assert res["constraints"].get("unlock_orders", []) == []
+    assert res["constraints"]["forbid_subvendor"] is True
+    assert res["constraints"]["max_margin_loss_idr"] == 40000
+    assert res["constraints"]["downtime_minutes"] == 120
+
+    # Bila downtime sudah 0 dan semua tersisa adalah hard constraint -> relaxed=False.
+    locked_only = relax_constraints(
+        {**base, "downtime_minutes": 0},
+        ["LOCKED_ORDER_CONFLICT:ORD-02"],
+        hard_constraints=hard,
+    )
+    assert locked_only["relaxed"] is False
+    assert locked_only["constraints"]["forbid_subvendor"] is True
+    assert locked_only["constraints"]["max_margin_loss_idr"] == 40000
+    assert locked_only["note"].startswith(RELAXATION_TAG)
+
+
 def test_simulation_id_and_separate_simulation_store_adapter():
     state = load_seed()
     result = generate_options(state, _machine_down(4))

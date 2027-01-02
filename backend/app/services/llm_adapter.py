@@ -40,7 +40,7 @@ Field JSON yang diizinkan:
 - incident_type: "RISK_AUDIT" | "MACHINE_DOWN" | "RUSH_ORDER"
 - affected_machine: "A" | "B" | null
 - downtime_minutes: bilangan bulat 0..720 (0 bila tidak disebut)
-- rush_order: objek {order_code?, product_code, qty, sla_deadline_minute, value_idr?, estimated_margin_idr?, margin_floor_idr?} atau null (JANGAN true/false)
+- rush_order: objek {order_code?, product_code, qty, sla_deadline_minute, value_idr?, estimated_margin_idr?, margin_floor_idr?} atau null (JANGAN true/false). Untuk kaos/sablon gunakan product_code "KAOS_SABLON"; sla_deadline_minute dihitung dari 08.00 WIB (mis. jam 12.00 = 240, 4 jam = 240). Bila value_idr/estimated_margin_idr tidak disebut, gunakan default wajar (120000*qty dan 35000*qty).
 - locked_orders: array kode order, contoh ["ORD-02"]
 - forbid_subvendor: boolean (true bila admin menolak sub-vendor)
 - max_margin_loss_idr: bilangan bulat rupiah tanpa titik atau null bila tidak disebut
@@ -55,6 +55,22 @@ GEMINI_RESPONSE_SCHEMA: dict[str, Any] = {
         "incident_type": {"type": "string", "enum": ["RISK_AUDIT", "MACHINE_DOWN", "RUSH_ORDER"]},
         "affected_machine": {"type": "string", "enum": ["A", "B"]},
         "downtime_minutes": {"type": "integer"},
+        "rush_order": {
+            "type": "object",
+            "nullable": True,
+            "properties": {
+                "order_code": {"type": "string"},
+                "product_code": {"type": "string"},
+                "qty": {"type": "integer"},
+                "machine_code": {"type": "string", "enum": ["A", "B"]},
+                "duration_minutes": {"type": "integer"},
+                "sla_deadline_minute": {"type": "integer"},
+                "value_idr": {"type": "integer"},
+                "estimated_margin_idr": {"type": "integer"},
+                "margin_floor_idr": {"type": "integer"},
+            },
+            "required": ["product_code", "qty", "sla_deadline_minute"],
+        },
         "locked_orders": {"type": "array", "items": {"type": "string"}},
         "forbid_subvendor": {"type": "boolean"},
         "max_margin_loss_idr": {"type": "integer"},
@@ -75,6 +91,8 @@ _ORDER_CODE_RE = re.compile(r"\b(ORD-[A-Z0-9-]+)\b", re.IGNORECASE)
 _MACHINE_RE = re.compile(r"\b(?:mesin|machine|mch)[\s-]*([AB])\b", re.IGNORECASE)
 _HOURS_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:jam|hours?|hrs?)\b", re.IGNORECASE)
 _MINUTES_RE = re.compile(r"(\d+)\s*(?:menit|minutes?|mins?)\b", re.IGNORECASE)
+_RUSH_QTY_RE = re.compile(r"(\d+)\s*(?:pcs|kaos|baju|unit|buah)\b", re.IGNORECASE)
+_CLOCK_RE = re.compile(r"\b(?:jam|pukul)\s*(\d{1,2})(?:[.:](\d{2}))?\b", re.IGNORECASE)
 _MARGIN_LOSS_RE = re.compile(
     r"(?:rugi|loss|potongan|maks(?:imal)?\.?\s*(?:rugi|loss|biaya)?|margin\s*loss)[^\d]{0,20}"
     r"(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(rb|ribu|k|jt|juta)?",
@@ -264,6 +282,30 @@ def rule_based_extract_constraints(
         if not raw.get("downtime_minutes"):
             raw["downtime_minutes"] = 240
 
+    if trigger_type == "RUSH_ORDER" and not raw.get("rush_order"):
+        qty_match = _RUSH_QTY_RE.search(text) if text else None
+        qty = int(qty_match.group(1)) if qty_match and int(qty_match.group(1)) > 0 else 10
+        deadline_min = 240
+        if text:
+            clock_match = _CLOCK_RE.search(text)
+            hours_match = _HOURS_RE.search(text)
+            if clock_match:
+                hour = int(clock_match.group(1))
+                minute = int(clock_match.group(2) or 0)
+                deadline_min = (hour - 8) * 60 + minute
+            elif hours_match:
+                deadline_min = int(round(float(hours_match.group(1).replace(",", ".")) * 60))
+        deadline_min = min(720, max(60, deadline_min))
+        raw["rush_order"] = {
+            "order_code": "ORD-RUSH-01",
+            "product_code": "KAOS_SABLON",
+            "qty": qty,
+            "sla_deadline_minute": deadline_min,
+            "value_idr": qty * 120000,
+            "estimated_margin_idr": qty * 35000,
+            "margin_floor_idr": 100000,
+        }
+
     raw["downtime_minutes"] = min(720, max(0, int(raw.get("downtime_minutes") or 0)))
     return coerce_constraints(raw)
 
@@ -446,7 +488,7 @@ class LLMAdapter:
             "contents": [{"role": "user", "parts": [{"text": user_text}]}],
             "generationConfig": {
                 "temperature": 0,
-                "maxOutputTokens": 400,
+                "maxOutputTokens": 512,
                 "responseMimeType": "application/json",
                 "responseSchema": GEMINI_RESPONSE_SCHEMA,
             },

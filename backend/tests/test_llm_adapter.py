@@ -8,7 +8,7 @@ import json
 import httpx
 
 from app.services.agent_runner import AgentProposalEvent, AgentStepEvent, DeterministicAgentRunner
-from app.services.llm_adapter import LLMAdapter, LLMConfig
+from app.services.llm_adapter import GEMINI_RESPONSE_SCHEMA, LLMAdapter, LLMConfig
 
 from conftest import load_seed
 
@@ -324,3 +324,89 @@ def test_agent_runner_propagates_llm_fallback_metadata_and_reject_constraints():
     assert proposal.parsed_constraints["max_margin_loss_idr"] == 40000
     strategies = {opt["strategy"] for opt in proposal.optimizer_result["options"]}
     assert "SUBVENDOR_OFFLOAD" not in strategies
+
+
+def test_gemini_schema_includes_rush_order_for_free_text():
+    rush_schema = GEMINI_RESPONSE_SCHEMA["properties"]["rush_order"]
+    assert rush_schema["type"] == "object"
+    assert rush_schema["nullable"] is True
+    assert set(rush_schema["required"]) == {"product_code", "qty", "sla_deadline_minute"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _gemini_ok_response(
+            {
+                "incident_type": "RUSH_ORDER",
+                "downtime_minutes": 0,
+                "rush_order": {
+                    "order_code": "ORD-RUSH-01",
+                    "product_code": "KAOS_SABLON",
+                    "qty": 10,
+                    "sla_deadline_minute": 240,
+                    "value_idr": 1200000,
+                    "estimated_margin_idr": 350000,
+                },
+                "locked_orders": [],
+                "forbid_subvendor": False,
+            }
+        )
+
+    adapter = LLMAdapter(config=_test_config(), transport=httpx.MockTransport(handler))
+    result = adapter.extract_constraints("RUSH_ORDER", "Ada order kilat 10 kaos deadline jam 12")
+    assert result.execution_mode == "GEMINI"
+    assert result.constraints.rush_order is not None
+    assert result.constraints.rush_order.product_code == "KAOS_SABLON"
+    assert result.constraints.rush_order.qty == 10
+    assert result.constraints.rush_order.sla_deadline_minute == 240
+
+
+def test_safe_mode_extracts_rush_order_from_free_text():
+    adapter = LLMAdapter(config=_test_config(force_safe_mode=True))
+    result = adapter.extract_constraints("RUSH_ORDER", "Ada order kilat 10 kaos deadline jam 12")
+    assert result.execution_mode == "SAFE_MODE_FALLBACK"
+    assert result.constraints.rush_order is not None
+    assert result.constraints.rush_order.qty == 10
+    assert result.constraints.rush_order.sla_deadline_minute == 240
+    assert result.constraints.rush_order.product_code == "KAOS_SABLON"
+
+
+def test_agent_runner_relaxation_protects_explicit_admin_hard_constraints():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _gemini_ok_response(
+            {
+                "incident_type": "MACHINE_DOWN",
+                "affected_machine": "A",
+                "downtime_minutes": 240,
+                "locked_orders": [],
+                "forbid_subvendor": False,
+            }
+        )
+
+    adapter = LLMAdapter(config=_test_config(), transport=httpx.MockTransport(handler))
+    runner = DeterministicAgentRunner(llm_adapter=adapter)
+    events = _collect_run(
+        runner,
+        run_id="run-hard-reject",
+        session_id="sess-1",
+        state=load_seed(),
+        trigger_type="MACHINE_DOWN",
+        trigger_payload={},
+        admin_constraints={
+            "locked_order_codes": ["ORD-02"],
+            "forbid_subvendor": True,
+            "max_margin_loss_idr": 40000,
+        },
+        natural_language_prompt="Mesin A mati 4 jam, optimalkan ulang jadwal",
+    )
+    proposal = next(e for e in events if isinstance(e, AgentProposalEvent))
+    # Hard constraints admin TIDAK boleh dilonggarkan oleh adaptive relaxation
+    assert "ORD-02" in proposal.parsed_constraints["locked_orders"]
+    assert "ORD-02" not in proposal.parsed_constraints["unlock_orders"]
+    assert proposal.parsed_constraints["forbid_subvendor"] is True
+    assert proposal.parsed_constraints["max_margin_loss_idr"] == 40000
+    assert proposal.parsed_constraints["downtime_minutes"] == 120
+    assert proposal.is_relaxed is True
+    assert "downtime" in (proposal.relaxation_note or "").lower()
+    # Pastikan ORD-02 tetap terpaku di slot asalnya (Mesin A, 160..242) pada seluruh opsi hasil
+    for opt in proposal.optimizer_result["options"]:
+        ord02 = next(slot for slot in opt["proposed_schedule"] if slot["order_code"] == "ORD-02")
+        assert (ord02["machine_code"], ord02["start_minute"], ord02["end_minute"]) == ("A", 160, 242)

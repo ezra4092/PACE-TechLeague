@@ -463,7 +463,11 @@ class DeterministicAgentRunner:
         if optimizer_result["status"] == NO_FEASIBLE_PLAN and step < max_steps - 1:
             step += 1
             t3 = time.perf_counter()
-            relaxed_pack = relax_constraints(constraints_dict, optimizer_result.get("conflicts"))
+            relaxed_pack = relax_constraints(
+                constraints_dict,
+                optimizer_result.get("conflicts"),
+                hard_constraints=admin_constraints,
+            )
             constraints_dict = coerce_constraints(relaxed_pack["constraints"]).model_dump()
             optimizer_result = generate_options(snapshot_state, constraints_dict)
             is_relaxed = bool(relaxed_pack.get("relaxed"))
